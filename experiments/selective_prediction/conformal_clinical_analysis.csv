@@ -1,0 +1,7 @@
+benchmark,alpha,seed,q_hat,n_cal,n_test,coverage,coverage_ci_lower,coverage_ci_upper,avg_set_size,argmax_accuracy,n_argmax_right,n_argmax_wrong,n_conformal_covered,n_conformal_missed,n_right_covered,n_right_missed,n_wrong_covered,n_wrong_missed,rescue_count,rescue_rate,singleton_count,singleton_rate,singleton_accuracy,avg_set_size_when_argmax_right,avg_set_size_when_argmax_wrong,avg_set_size_when_covered,avg_set_size_when_missed,non_singleton_count,non_singleton_coverage
+medmcqa,0.05,42,0.9999999990000005,250,250,0.992,0.9714,0.999,3.676,0.736,184,66,248,2,184,0,64,2,64,0.9697,13,0.052,1.0,3.647,3.758,3.69,2.0,237,0.9916
+medmcqa,0.1,42,0.999979967431087,250,250,0.94,0.903,0.966,3.556,0.736,184,66,235,15,184,0,51,15,51,0.7727,29,0.116,0.4828,3.641,3.318,3.719,1.0,221,1.0
+medmcqa,0.2,42,0.996473960616466,250,250,0.824,0.771,0.8691,1.736,0.736,184,66,206,44,184,0,22,44,22,0.3333,174,0.696,0.7529,1.647,1.985,1.888,1.023,76,0.9868
+medqa,0.05,42,0.9999999758841608,250,250,0.948,0.9127,0.972,3.964,0.804,201,49,237,13,201,0,36,13,36,0.7347,28,0.112,0.6786,4.189,3.041,4.11,1.308,222,0.982
+medqa,0.1,42,0.9999981671994702,250,250,0.916,0.8745,0.9473,3.92,0.804,201,49,229,21,201,0,28,21,28,0.5714,39,0.156,0.4872,4.189,2.816,4.183,1.048,211,0.9953
+medqa,0.2,42,0.9683074685935047,250,250,0.82,0.7667,0.8656,1.096,0.804,201,49,205,45,201,0,4,45,4,0.0816,232,0.928,0.819,1.075,1.184,1.098,1.089,18,0.8333

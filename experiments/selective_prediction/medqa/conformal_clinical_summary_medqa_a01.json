@@ -1,0 +1,50 @@
+{
+  "file": "./experiments/selective_prediction/medqa/conformal_medqa_expert_panel.json",
+  "alpha": 0.1,
+  "seed": 42,
+  "q_hat": 0.9999981671994702,
+  "n_cal": 250,
+  "n_test": 250,
+  "coverage": 0.916,
+  "coverage_ci_95": [
+    0.8745,
+    0.9473
+  ],
+  "avg_set_size": 3.92,
+  "set_size_distribution": {
+    "1": 39,
+    "5": 173,
+    "2": 38
+  },
+  "n_right_covered": 201,
+  "n_right_missed": 0,
+  "n_wrong_covered": 28,
+  "n_wrong_missed": 21,
+  "n_argmax_right": 201,
+  "n_argmax_wrong": 49,
+  "n_conformal_covered": 229,
+  "n_conformal_missed": 21,
+  "argmax_accuracy": 0.804,
+  "rescue_count": 28,
+  "rescue_rate": 0.5714,
+  "singleton_rate": 0.156,
+  "singleton_count": 39,
+  "singleton_accuracy": 0.4872,
+  "avg_set_size_when_argmax_right": 4.189,
+  "avg_set_size_when_argmax_wrong": 2.816,
+  "avg_set_size_when_covered": 4.183,
+  "avg_set_size_when_missed": 1.048,
+  "set_size_dist_argmax_right": {
+    "1": 19,
+    "2": 29,
+    "5": 153
+  },
+  "set_size_dist_argmax_wrong": {
+    "1": 20,
+    "2": 9,
+    "5": 20
+  },
+  "non_singleton_count": 211,
+  "non_singleton_coverage": 0.9953,
+  "benchmark": "medqa"
+}

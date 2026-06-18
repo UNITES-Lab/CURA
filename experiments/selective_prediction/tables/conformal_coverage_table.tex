@@ -1,0 +1,18 @@
+\begin{table}[ht]
+\centering
+\caption{Conformal prediction coverage across benchmarks and significance levels. Coverage is empirical on the held-out test split ($n_\text{test}$); 95\% CI is Clopper--Pearson exact.}
+\label{tab:conformal_coverage}
+\begin{tabular}{llcccr}
+\toprule
+Benchmark & $\alpha$ & Coverage & 95\% CI & Avg $|S|$ & $n_\text{test}$ \\
+\midrule
+  MEDMCQA & 0.05 & 0.992 & [0.971, 0.999] & 3.68 & 250 \\
+   & 0.1 & 0.940 & [0.903, 0.966] & 3.56 & 250 \\
+   & 0.2 & 0.824 & [0.771, 0.869] & 1.74 & 250 \\
+\midrule
+  MEDQA & 0.05 & 0.948 & [0.913, 0.972] & 3.96 & 250 \\
+   & 0.1 & 0.916 & [0.875, 0.947] & 3.92 & 250 \\
+   & 0.2 & 0.820 & [0.767, 0.866] & 1.10 & 250 \\
+\bottomrule
+\end{tabular}
+\end{table}

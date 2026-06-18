@@ -1,0 +1,18 @@
+\begin{table}[ht]
+\centering
+\caption{Clinical safety properties of conformal prediction sets. \textit{Rescue rate}: fraction of top-1 errors where the ground truth is still contained in the prediction set ($n_\text{rescued}/n_\text{top1\_wrong}$). \textit{Singleton rate}: fraction of samples where $|S|=1$ (decisive prediction). $\mathbb{E}[|S|\mid\text{wrong}]$: mean set size conditioned on top-1 error. $n_\text{missed}$: conformal misses (ground truth not in set).}
+\label{tab:conformal_clinical}
+\begin{tabular}{llccccr}
+\toprule
+Benchmark & $\alpha$ & Rescue rate & Singleton rate & $\mathbb{E}[|S|\mid\text{wrong}]$ & $n_\text{missed}$ & $n_\text{top1\_wrong}$ \\
+\midrule
+  MEDMCQA & 0.05 & 97.0\% & 5.2\% & 3.76 & 2 & 66 \\
+   & 0.1 & 77.3\% & 11.6\% & 3.32 & 15 & 66 \\
+   & 0.2 & 33.3\% & 69.6\% & 1.99 & 44 & 66 \\
+\midrule
+  MEDQA & 0.05 & 73.5\% & 11.2\% & 3.04 & 13 & 49 \\
+   & 0.1 & 57.1\% & 15.6\% & 2.82 & 21 & 49 \\
+   & 0.2 & 8.2\% & 92.8\% & 1.18 & 45 & 49 \\
+\bottomrule
+\end{tabular}
+\end{table}

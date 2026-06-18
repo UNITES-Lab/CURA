@@ -1,0 +1,18 @@
+\begin{table}[ht]
+\centering
+\caption{AgentClinic interactive evaluation results. \textit{Immediate}: single-turn diagnosis (T=1). \textit{Fixed}: 5 turns of patient interaction. \textit{Uncertainty}: adaptive stopping based on confidence. 95\% CI computed via bootstrap ($B=10{,}000$). NEJM results ($n=15$) have wide CIs due to limited sample size; these should be interpreted as directional trends only.}
+\label{tab:agentclinic_results}
+\begin{tabular}{llrccrc}
+\toprule
+Dataset & Mode & $n$ & Accuracy & 95\% CI & Avg Turns & Cost (\$) \\
+\midrule
+  NEJM & Immediate & 15 & 0.0% & [0.00, 0.00] & 1.0 & 0.02 \\
+   & Fixed (T=5) & 15 & 13.3% & [0.00, 0.33] & 4.0 & 0.15 \\
+   & Uncertainty & 15 & 33.3% & [0.13, 0.60] & 6.3 & 0.30 \\
+\midrule
+  MedQA & Immediate & 100 & 14.0% & [0.08, 0.21] & 1.0 & 0.15 \\
+   & Fixed (T=5) & 100 & 31.0% & [0.22, 0.40] & 3.9 & 1.27 \\
+   & Uncertainty & 100 & 31.0% & [0.22, 0.40] & 5.6 & 2.92 \\
+\bottomrule
+\end{tabular}
+\end{table}

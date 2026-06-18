@@ -1,0 +1,16 @@
+{
+  "description": "Pruned rerun: high-pmax configs that should trigger earlier stopping",
+  "benchmark": "medmcqa",
+  "seed": 42,
+  "n_samples": 500,
+  "model": "azure-gpt-4.1",
+  "hypothesis": "Higher pmax thresholds stop earlier, achieving avg_experts <= 2.5 with minimal accuracy loss",
+  "configs": [
+    {"pmax": 0.80, "entropy": 0.30, "label": "adaptive_p0.8_e0.3"},
+    {"pmax": 0.80, "entropy": 0.40, "label": "adaptive_p0.8_e0.4"},
+    {"pmax": 0.85, "entropy": 0.30, "label": "adaptive_p0.85_e0.3"},
+    {"pmax": 0.85, "entropy": 0.40, "label": "adaptive_p0.85_e0.4"},
+    {"pmax": 0.90, "entropy": 0.30, "label": "adaptive_p0.9_e0.3"},
+    {"pmax": 0.90, "entropy": 0.40, "label": "adaptive_p0.9_e0.4"}
+  ]
+}

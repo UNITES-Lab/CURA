@@ -1,0 +1,21 @@
+\begin{table}[ht]
+\centering
+\caption{Adaptive Council Operating Points (Partial Sweep Data)}
+\label{tab:adaptive_operating_points_partial}
+\small
+\begin{tabular}{llccccc}
+\toprule
+Benchmark & Config & Acc.\ (\%) & ECE $\downarrow$ & Tokens & Experts & Seeds \\
+\midrule
+  MEDMCQA & Adaptive ($p_{\max}$=0.8, $H_{\theta}$=0.5) & $76.2 \pm 0.0$ & $0.1095$ & $5266$ & $2.7$ & 1 \\
+  MEDMCQA & Fixed-7 & $72.7 \pm 0.4$ & $0.1218$ & $15591$ & $7.0$ & 3 \\
+  MEDMCQA & Single (1 expert) $\star$ & $77.3 \pm 0.8$ & $0.0584$ & $1387$ & $1.0$ & 3 \\
+\midrule
+  MEDQA & Adaptive ($p_{\max}$=0.6, $H_{\theta}$=0.5) & $75.8 \pm 0.0$ & $0.0987$ & $9685$ & $3.2$ & 1 \\
+  MEDQA & Adaptive ($p_{\max}$=0.7, $H_{\theta}$=0.3) & $76.2 \pm 0.0$ & $0.0722$ & $25858$ & $6.7$ & 1 \\
+  MEDQA & Fixed-7 & $90.4 \pm 0.0$ & $0.1192$ & $20377$ & $7.0$ & 1 \\
+  MEDQA & Single (1 expert) $\star$ & $90.8 \pm 0.0$ & $0.0519$ & $2025$ & $1.0$ & 1 \\
+\bottomrule
+\multicolumn{7}{l}{\footnotesize $\star$ = Pareto-optimal (tokens $\to$ accuracy). \textbf{Partial data}: sweep in progress.} \\
+\end{tabular}
+\end{table}

@@ -1,0 +1,419 @@
+[
+  {
+    "benchmark": "medmcqa",
+    "config": "adaptive_p0.6_e0.2",
+    "reasons": [
+      "full_escalation_rate=85% (>75% threshold)",
+      "avg_experts=6.5 (\u2248fixed_7)",
+      "tokens=18884 (\u226585% of fixed_7=15591)"
+    ],
+    "n_seeds": 3,
+    "accuracy_mean": 0.7446666666666667,
+    "avg_tokens_mean": 18883.866666666665,
+    "avg_experts_mean": 6.453333333333333,
+    "stop_rate": 0.154,
+    "full_escalation_rate": 0.846,
+    "stage_hist": {
+      "4": 1269,
+      "2": 22,
+      "1": 104,
+      "3": 105
+    },
+    "total_samples": 1500
+  },
+  {
+    "benchmark": "medmcqa",
+    "config": "adaptive_p0.6_e0.3",
+    "reasons": [
+      "full_escalation_rate=78% (>75% threshold)",
+      "avg_experts=6.1 (\u2248fixed_7)",
+      "tokens=17744 (\u226585% of fixed_7=15591)"
+    ],
+    "n_seeds": 3,
+    "accuracy_mean": 0.7520000000000001,
+    "avg_tokens_mean": 17743.766666666666,
+    "avg_experts_mean": 6.1499999999999995,
+    "stop_rate": 0.218,
+    "full_escalation_rate": 0.782,
+    "stage_hist": {
+      "4": 1173,
+      "1": 151,
+      "2": 83,
+      "3": 93
+    },
+    "total_samples": 1500
+  },
+  {
+    "benchmark": "medmcqa",
+    "config": "adaptive_p0.6_e0.4",
+    "reasons": [
+      "full_escalation_rate=76% (>75% threshold)",
+      "avg_experts=6.1 (\u2248fixed_7)",
+      "tokens=17461 (\u226585% of fixed_7=15591)"
+    ],
+    "n_seeds": 3,
+    "accuracy_mean": 0.7386666666666667,
+    "avg_tokens_mean": 17461.466666666664,
+    "avg_experts_mean": 6.1000000000000005,
+    "stop_rate": 0.24,
+    "full_escalation_rate": 0.76,
+    "stage_hist": {
+      "4": 1140,
+      "1": 152,
+      "3": 122,
+      "2": 86
+    },
+    "total_samples": 1500
+  },
+  {
+    "benchmark": "medmcqa",
+    "config": "adaptive_p0.7_e0.2",
+    "reasons": [
+      "full_escalation_rate=84% (>75% threshold)",
+      "avg_experts=6.5 (\u2248fixed_7)",
+      "tokens=18786 (\u226585% of fixed_7=15591)"
+    ],
+    "n_seeds": 3,
+    "accuracy_mean": 0.738,
+    "avg_tokens_mean": 18786.266666666666,
+    "avg_experts_mean": 6.46,
+    "stop_rate": 0.1593,
+    "full_escalation_rate": 0.8407,
+    "stage_hist": {
+      "4": 1261,
+      "2": 21,
+      "3": 120,
+      "1": 98
+    },
+    "total_samples": 1500
+  },
+  {
+    "benchmark": "medmcqa",
+    "config": "adaptive_p0.7_e0.3",
+    "reasons": [
+      "full_escalation_rate=77% (>75% threshold)",
+      "avg_experts=6.1 (\u2248fixed_7)",
+      "tokens=17503 (\u226585% of fixed_7=15591)"
+    ],
+    "n_seeds": 3,
+    "accuracy_mean": 0.7506666666666666,
+    "avg_tokens_mean": 17502.766666666666,
+    "avg_experts_mean": 6.096666666666667,
+    "stop_rate": 0.2333,
+    "full_escalation_rate": 0.7667,
+    "stage_hist": {
+      "4": 1150,
+      "2": 87,
+      "1": 160,
+      "3": 103
+    },
+    "total_samples": 1500
+  },
+  {
+    "benchmark": "medmcqa",
+    "config": "adaptive_p0.7_e0.4",
+    "reasons": [
+      "full_escalation_rate=78% (>75% threshold)",
+      "avg_experts=6.1 (\u2248fixed_7)",
+      "tokens=17594 (\u226585% of fixed_7=15591)"
+    ],
+    "n_seeds": 3,
+    "accuracy_mean": 0.754,
+    "avg_tokens_mean": 17593.600000000002,
+    "avg_experts_mean": 6.140000000000001,
+    "stop_rate": 0.2247,
+    "full_escalation_rate": 0.7753,
+    "stage_hist": {
+      "4": 1163,
+      "1": 149,
+      "2": 85,
+      "3": 103
+    },
+    "total_samples": 1500
+  },
+  {
+    "benchmark": "medmcqa",
+    "config": "adaptive_p0.8_e0.2",
+    "reasons": [
+      "full_escalation_rate=84% (>75% threshold)",
+      "avg_experts=6.5 (\u2248fixed_7)",
+      "tokens=18857 (\u226585% of fixed_7=15591)"
+    ],
+    "n_seeds": 3,
+    "accuracy_mean": 0.7280000000000001,
+    "avg_tokens_mean": 18857.36666666667,
+    "avg_experts_mean": 6.456666666666667,
+    "stop_rate": 0.1627,
+    "full_escalation_rate": 0.8373,
+    "stage_hist": {
+      "4": 1256,
+      "2": 26,
+      "1": 93,
+      "3": 125
+    },
+    "total_samples": 1500
+  },
+  {
+    "benchmark": "medmcqa",
+    "config": "adaptive_p0.8_e0.3",
+    "reasons": [
+      "full_escalation_rate=79% (>75% threshold)",
+      "avg_experts=6.2 (\u2248fixed_7)",
+      "tokens=18000 (\u226585% of fixed_7=15591)"
+    ],
+    "n_seeds": 3,
+    "accuracy_mean": 0.7373333333333333,
+    "avg_tokens_mean": 17999.7,
+    "avg_experts_mean": 6.196666666666666,
+    "stop_rate": 0.2093,
+    "full_escalation_rate": 0.7907,
+    "stage_hist": {
+      "4": 1186,
+      "1": 138,
+      "2": 82,
+      "3": 94
+    },
+    "total_samples": 1500
+  },
+  {
+    "benchmark": "medmcqa",
+    "config": "adaptive_p0.8_e0.4",
+    "reasons": [
+      "full_escalation_rate=77% (>75% threshold)",
+      "avg_experts=6.2 (\u2248fixed_7)",
+      "tokens=17758 (\u226585% of fixed_7=15591)"
+    ],
+    "n_seeds": 1,
+    "accuracy_mean": 0.726,
+    "avg_tokens_mean": 17757.5,
+    "avg_experts_mean": 6.17,
+    "stop_rate": 0.232,
+    "full_escalation_rate": 0.768,
+    "stage_hist": {
+      "4": 384,
+      "1": 37,
+      "3": 42,
+      "2": 37
+    },
+    "total_samples": 500
+  },
+  {
+    "benchmark": "medmcqa",
+    "config": "adaptive_p0.9_e0.2",
+    "reasons": [
+      "full_escalation_rate=86% (>75% threshold)",
+      "avg_experts=6.5 (\u2248fixed_7)",
+      "tokens=19032 (\u226585% of fixed_7=15591)"
+    ],
+    "n_seeds": 1,
+    "accuracy_mean": 0.728,
+    "avg_tokens_mean": 19031.9,
+    "avg_experts_mean": 6.52,
+    "stop_rate": 0.142,
+    "full_escalation_rate": 0.858,
+    "stage_hist": {
+      "4": 429,
+      "2": 10,
+      "1": 26,
+      "3": 35
+    },
+    "total_samples": 500
+  },
+  {
+    "benchmark": "medmcqa",
+    "config": "adaptive_p0.9_e0.3",
+    "reasons": [
+      "full_escalation_rate=80% (>75% threshold)",
+      "avg_experts=6.2 (\u2248fixed_7)",
+      "tokens=18069 (\u226585% of fixed_7=15591)"
+    ],
+    "n_seeds": 1,
+    "accuracy_mean": 0.748,
+    "avg_tokens_mean": 18069.2,
+    "avg_experts_mean": 6.22,
+    "stop_rate": 0.196,
+    "full_escalation_rate": 0.804,
+    "stage_hist": {
+      "4": 402,
+      "3": 25,
+      "1": 49,
+      "2": 24
+    },
+    "total_samples": 500
+  },
+  {
+    "benchmark": "medmcqa",
+    "config": "adaptive_p0.9_e0.4",
+    "reasons": [
+      "full_escalation_rate=78% (>75% threshold)",
+      "avg_experts=6.1 (\u2248fixed_7)",
+      "tokens=17487 (\u226585% of fixed_7=15591)"
+    ],
+    "n_seeds": 1,
+    "accuracy_mean": 0.754,
+    "avg_tokens_mean": 17487.0,
+    "avg_experts_mean": 6.14,
+    "stop_rate": 0.222,
+    "full_escalation_rate": 0.778,
+    "stage_hist": {
+      "4": 389,
+      "3": 32,
+      "1": 49,
+      "2": 30
+    },
+    "total_samples": 500
+  },
+  {
+    "benchmark": "medmcqa",
+    "config": "adaptive_p0.9_e0.5",
+    "reasons": [
+      "full_escalation_rate=76% (>75% threshold)",
+      "avg_experts=6.1 (\u2248fixed_7)",
+      "tokens=17589 (\u226585% of fixed_7=15591)"
+    ],
+    "n_seeds": 1,
+    "accuracy_mean": 0.75,
+    "avg_tokens_mean": 17588.9,
+    "avg_experts_mean": 6.14,
+    "stop_rate": 0.236,
+    "full_escalation_rate": 0.764,
+    "stage_hist": {
+      "4": 382,
+      "1": 43,
+      "3": 42,
+      "2": 33
+    },
+    "total_samples": 500
+  },
+  {
+    "benchmark": "medqa",
+    "config": "adaptive_p0.6_e0.2",
+    "reasons": [
+      "full_escalation_rate=93% (>75% threshold)",
+      "avg_experts=6.8 (\u2248fixed_7)",
+      "tokens=26419 (\u226585% of fixed_7=20377)"
+    ],
+    "n_seeds": 1,
+    "accuracy_mean": 0.758,
+    "avg_tokens_mean": 26418.8,
+    "avg_experts_mean": 6.79,
+    "stop_rate": 0.068,
+    "full_escalation_rate": 0.932,
+    "stage_hist": {
+      "4": 466,
+      "3": 21,
+      "1": 13
+    },
+    "total_samples": 500
+  },
+  {
+    "benchmark": "medqa",
+    "config": "adaptive_p0.6_e0.3",
+    "reasons": [
+      "full_escalation_rate=86% (>75% threshold)",
+      "avg_experts=6.5 (\u2248fixed_7)",
+      "tokens=25204 (\u226585% of fixed_7=20377)"
+    ],
+    "n_seeds": 1,
+    "accuracy_mean": 0.752,
+    "avg_tokens_mean": 25204.0,
+    "avg_experts_mean": 6.55,
+    "stop_rate": 0.144,
+    "full_escalation_rate": 0.856,
+    "stage_hist": {
+      "4": 428,
+      "2": 24,
+      "1": 11,
+      "3": 37
+    },
+    "total_samples": 500
+  },
+  {
+    "benchmark": "medqa",
+    "config": "adaptive_p0.6_e0.4",
+    "reasons": [
+      "full_escalation_rate=85% (>75% threshold)",
+      "avg_experts=6.5 (\u2248fixed_7)",
+      "tokens=25008 (\u226585% of fixed_7=20377)"
+    ],
+    "n_seeds": 1,
+    "accuracy_mean": 0.758,
+    "avg_tokens_mean": 25008.0,
+    "avg_experts_mean": 6.53,
+    "stop_rate": 0.146,
+    "full_escalation_rate": 0.854,
+    "stage_hist": {
+      "4": 427,
+      "1": 16,
+      "2": 21,
+      "3": 36
+    },
+    "total_samples": 500
+  },
+  {
+    "benchmark": "medqa",
+    "config": "adaptive_p0.7_e0.2",
+    "reasons": [
+      "full_escalation_rate=92% (>75% threshold)",
+      "avg_experts=6.8 (\u2248fixed_7)",
+      "tokens=26369 (\u226585% of fixed_7=20377)"
+    ],
+    "n_seeds": 1,
+    "accuracy_mean": 0.746,
+    "avg_tokens_mean": 26368.9,
+    "avg_experts_mean": 6.78,
+    "stop_rate": 0.078,
+    "full_escalation_rate": 0.922,
+    "stage_hist": {
+      "4": 461,
+      "3": 28,
+      "2": 1,
+      "1": 10
+    },
+    "total_samples": 500
+  },
+  {
+    "benchmark": "medqa",
+    "config": "adaptive_p0.7_e0.3",
+    "reasons": [
+      "full_escalation_rate=90% (>75% threshold)",
+      "avg_experts=6.7 (\u2248fixed_7)",
+      "tokens=25858 (\u226585% of fixed_7=20377)"
+    ],
+    "n_seeds": 1,
+    "accuracy_mean": 0.762,
+    "avg_tokens_mean": 25858.4,
+    "avg_experts_mean": 6.66,
+    "stop_rate": 0.1,
+    "full_escalation_rate": 0.9,
+    "stage_hist": {
+      "4": 450,
+      "1": 17,
+      "3": 24,
+      "2": 9
+    },
+    "total_samples": 500
+  },
+  {
+    "benchmark": "medqa",
+    "config": "adaptive_p0.7_e0.4",
+    "reasons": [
+      "full_escalation_rate=85% (>75% threshold)",
+      "avg_experts=6.5 (\u2248fixed_7)",
+      "tokens=24661 (\u226585% of fixed_7=20377)"
+    ],
+    "n_seeds": 1,
+    "accuracy_mean": 0.756,
+    "avg_tokens_mean": 24661.0,
+    "avg_experts_mean": 6.49,
+    "stop_rate": 0.152,
+    "full_escalation_rate": 0.848,
+    "stage_hist": {
+      "4": 424,
+      "3": 34,
+      "1": 19,
+      "2": 23
+    },
+    "total_samples": 500
+  }
+]

@@ -1,0 +1,15 @@
+\begin{table}[ht]
+\centering
+\caption{Adaptive Council Results on MEDMCQA (mean $\pm$ std across seeds)}
+\label{tab:adaptive_medmcqa}
+\begin{tabular}{lcccccc}
+\toprule
+Config & Accuracy (\%) & ECE $\downarrow$ & Brier $\downarrow$ & Avg Tokens & Avg Calls & Avg Experts \\
+\midrule
+Single (1 expert) & $77.3 \pm 0.8$ & $0.0584 \pm 0.0083$ & $0.1785 \pm 0.0064$ & $1387 \pm 3$ & $2.0 \pm 0.0$ & $1.0 \pm 0.0$ \\
+Fixed-3 & $76.0 \pm 0.0$ & $0.0715 \pm 0.0000$ & $0.1905 \pm 0.0000$ & $4484 \pm 0$ & $4.0 \pm 0.0$ & $3.0 \pm 0.0$ \\
+Fixed-5 & $73.6 \pm 0.0$ & $0.1069 \pm 0.0000$ & $0.2165 \pm 0.0000$ & $9211 \pm 0$ & $6.0 \pm 0.0$ & $5.0 \pm 0.0$ \\
+Fixed-7 & $73.6 \pm 0.0$ & $0.1069 \pm 0.0000$ & $0.2165 \pm 0.0000$ & $9211 \pm 0$ & $6.0 \pm 0.0$ & $5.0 \pm 0.0$ \\
+\bottomrule
+\end{tabular}
+\end{table}

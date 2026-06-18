@@ -1,0 +1,4538 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CURA</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #2563eb;
+            --primary-dark: #1d4ed8;
+            --primary-light: #3b82f6;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --error: #ef4444;
+            --gray-50: #f9fafb;
+            --gray-100: #f3f4f6;
+            --gray-200: #e5e7eb;
+            --gray-300: #d1d5db;
+            --gray-400: #9ca3af;
+            --gray-500: #6b7280;
+            --gray-600: #4b5563;
+            --gray-700: #374151;
+            --gray-800: #1f2937;
+            --gray-900: #111827;
+            --viewer-bg: #000000;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--gray-100);
+            color: var(--gray-800);
+            line-height: 1.6;
+            overflow: hidden;
+        }
+
+        /* Header */
+        .header {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            color: white;
+            padding: 0.75rem 1.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            z-index: 100;
+            position: relative;
+        }
+
+        .header h1 {
+            font-size: 1.25rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .header-status {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            font-size: 0.875rem;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--success);
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        /* Main Layout */
+        .main-container {
+            display: grid;
+            grid-template-columns: 400px 1fr 320px;
+            grid-template-rows: 1fr;
+            height: calc(100vh - 52px);
+            gap: 0;
+        }
+
+        @media (max-width: 1200px) {
+            .main-container {
+                grid-template-columns: 350px 1fr 280px;
+            }
+        }
+
+        @media (max-width: 900px) {
+            .main-container {
+                grid-template-columns: 1fr;
+            }
+            .viewer-panel, .sidebar {
+                display: none;
+            }
+        }
+
+        /* CT Viewer Panel */
+        .viewer-panel {
+            background: var(--gray-900);
+            display: flex;
+            flex-direction: column;
+            border-right: 1px solid var(--gray-700);
+            position: relative;
+        }
+
+        .viewer-panel.fullscreen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            z-index: 1000;
+            border: none;
+        }
+
+        .viewer-header {
+            background: var(--gray-800);
+            padding: 0.5rem 0.75rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--gray-700);
+        }
+
+        .viewer-title {
+            color: white;
+            font-size: 0.875rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .viewer-controls {
+            display: flex;
+            gap: 0.25rem;
+        }
+
+        .viewer-btn {
+            background: var(--gray-700);
+            border: none;
+            color: white;
+            width: 28px;
+            height: 28px;
+            border-radius: 4px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.75rem;
+            transition: background 0.2s;
+        }
+
+        .viewer-btn:hover {
+            background: var(--gray-600);
+        }
+
+        .viewer-btn.active {
+            background: var(--primary);
+        }
+
+        .viewer-canvas-container {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
+            background: var(--viewer-bg);
+        }
+
+        .viewer-canvas {
+            max-width: 100%;
+            max-height: 100%;
+            image-rendering: pixelated;
+            cursor: grab;
+        }
+
+        .viewer-canvas:active {
+            cursor: grabbing;
+        }
+
+        .viewer-placeholder {
+            color: var(--gray-500);
+            text-align: center;
+            padding: 2rem;
+        }
+
+        .viewer-placeholder-icon {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+            opacity: 0.5;
+        }
+
+        .viewer-info {
+            position: absolute;
+            top: 8px;
+            left: 8px;
+            color: var(--success);
+            font-size: 0.7rem;
+            font-family: monospace;
+            background: rgba(0,0,0,0.7);
+            padding: 4px 8px;
+            border-radius: 4px;
+        }
+
+        .viewer-loading {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 10;
+        }
+
+        .viewer-loading-spinner {
+            width: 32px;
+            height: 32px;
+            border: 3px solid rgba(255,255,255,0.2);
+            border-top-color: var(--primary-light);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+
+        .viewer-toolbar {
+            background: var(--gray-800);
+            padding: 0.5rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+            border-top: 1px solid var(--gray-700);
+        }
+
+        .toolbar-row {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .toolbar-label {
+            color: var(--gray-400);
+            font-size: 0.7rem;
+            min-width: 50px;
+        }
+
+        .toolbar-slider {
+            flex: 1;
+            height: 4px;
+            -webkit-appearance: none;
+            appearance: none;
+            background: var(--gray-600);
+            border-radius: 2px;
+            outline: none;
+        }
+
+        .toolbar-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 14px;
+            height: 14px;
+            background: var(--primary);
+            border-radius: 50%;
+            cursor: pointer;
+        }
+
+        .toolbar-value {
+            color: white;
+            font-size: 0.75rem;
+            min-width: 40px;
+            text-align: right;
+            font-family: monospace;
+        }
+
+        .axis-buttons {
+            display: flex;
+            gap: 0.25rem;
+        }
+
+        .axis-btn {
+            flex: 1;
+            padding: 0.25rem 0.5rem;
+            background: var(--gray-700);
+            border: none;
+            color: var(--gray-300);
+            font-size: 0.7rem;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .axis-btn:hover {
+            background: var(--gray-600);
+        }
+
+        .axis-btn.active {
+            background: var(--primary);
+            color: white;
+        }
+
+        /* Window Level Presets */
+        .preset-buttons {
+            display: flex;
+            gap: 0.25rem;
+            flex-wrap: wrap;
+        }
+
+        .preset-btn {
+            padding: 0.2rem 0.4rem;
+            background: var(--gray-700);
+            border: none;
+            color: var(--gray-300);
+            font-size: 0.65rem;
+            border-radius: 3px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .preset-btn:hover {
+            background: var(--gray-600);
+        }
+
+        .preset-btn.active {
+            background: var(--primary-light);
+            color: white;
+        }
+
+        /* Chat Area */
+        .chat-container {
+            background: white;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            border-left: 1px solid var(--gray-200);
+            border-right: 1px solid var(--gray-200);
+        }
+
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 1rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .message {
+            max-width: 90%;
+            padding: 0.875rem;
+            border-radius: 12px;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .message.user {
+            align-self: flex-end;
+            background: var(--primary);
+            color: white;
+            border-bottom-right-radius: 4px;
+        }
+
+        .message.assistant {
+            align-self: flex-start;
+            background: var(--gray-100);
+            border-bottom-left-radius: 4px;
+        }
+
+        .message-header {
+            font-size: 0.7rem;
+            opacity: 0.7;
+            margin-bottom: 0.375rem;
+        }
+
+        .message-content {
+            white-space: pre-wrap;
+            word-break: break-word;
+            font-size: 0.9rem;
+        }
+
+        .message-content h1, .message-content h2, .message-content h3 {
+            margin: 0.75rem 0 0.375rem 0;
+            font-weight: 600;
+        }
+
+        .message-content ul, .message-content ol {
+            margin: 0.375rem 0;
+            padding-left: 1.25rem;
+        }
+
+        .message-content code {
+            background: rgba(0,0,0,0.1);
+            padding: 0.1rem 0.2rem;
+            border-radius: 3px;
+            font-size: 0.8rem;
+        }
+
+        .message-content pre {
+            background: var(--gray-800);
+            color: var(--gray-100);
+            padding: 0.75rem;
+            border-radius: 6px;
+            overflow-x: auto;
+            margin: 0.375rem 0;
+        }
+
+        .message-content pre code {
+            background: none;
+            padding: 0;
+        }
+
+        /* Tool Results */
+        .tool-results {
+            margin-top: 0.75rem;
+            padding-top: 0.75rem;
+            border-top: 1px solid var(--gray-200);
+        }
+
+        .tool-result {
+            background: white;
+            border: 1px solid var(--gray-200);
+            border-radius: 6px;
+            margin-top: 0.375rem;
+            overflow: hidden;
+        }
+
+        .tool-result-header {
+            background: var(--gray-50);
+            padding: 0.375rem 0.5rem;
+            font-size: 0.7rem;
+            font-weight: 600;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+        }
+
+        .tool-result-header:hover {
+            background: var(--gray-100);
+        }
+
+        .tool-result-status {
+            display: flex;
+            align-items: center;
+            gap: 0.2rem;
+        }
+
+        .tool-result-status.success { color: var(--success); }
+        .tool-result-status.error { color: var(--error); }
+
+        .tool-result-body {
+            padding: 0.5rem;
+            font-size: 0.75rem;
+            max-height: 150px;
+            overflow-y: auto;
+            display: none;
+        }
+
+        .tool-result.expanded .tool-result-body {
+            display: block;
+        }
+
+        /* Input Area */
+        .chat-input-container {
+            padding: 0.75rem;
+            border-top: 1px solid var(--gray-200);
+            background: var(--gray-50);
+        }
+
+        .chat-input-wrapper {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .chat-input {
+            flex: 1;
+            padding: 0.625rem 0.875rem;
+            border: 1px solid var(--gray-300);
+            border-radius: 8px;
+            font-size: 0.9rem;
+            font-family: inherit;
+            resize: none;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .chat-input:focus {
+            border-color: var(--primary);
+        }
+
+        .chat-input:disabled {
+            background: var(--gray-100);
+        }
+
+        .send-button {
+            padding: 0.625rem 1.25rem;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 0.375rem;
+        }
+
+        .send-button:hover {
+            background: var(--primary-dark);
+        }
+
+        .send-button:disabled {
+            background: var(--gray-400);
+            cursor: not-allowed;
+        }
+
+        /* Attach Button */
+        .attach-btn {
+            padding: 0.625rem;
+            background: var(--gray-100);
+            border: 1px solid var(--gray-300);
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .attach-btn:hover {
+            background: var(--gray-200);
+            border-color: var(--primary);
+        }
+
+        .attach-btn.has-files {
+            background: var(--primary);
+            border-color: var(--primary);
+            color: white;
+        }
+
+        /* Attached Files Bar */
+        .attached-files-bar {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.5rem;
+            background: var(--primary);
+            background: rgba(37, 99, 235, 0.1);
+            border-radius: 8px;
+            margin-bottom: 0.5rem;
+            flex-wrap: wrap;
+        }
+
+        .attached-files-list {
+            display: flex;
+            gap: 0.375rem;
+            flex-wrap: wrap;
+        }
+
+        .attached-file-chip {
+            display: flex;
+            align-items: center;
+            gap: 0.25rem;
+            padding: 0.25rem 0.5rem;
+            background: var(--primary);
+            color: white;
+            border-radius: 4px;
+            font-size: 0.7rem;
+            max-width: 150px;
+        }
+
+        .attached-file-chip span {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .attached-file-remove {
+            background: none;
+            border: none;
+            color: white;
+            cursor: pointer;
+            padding: 0;
+            font-size: 0.8rem;
+            opacity: 0.8;
+            line-height: 1;
+        }
+
+        .attached-file-remove:hover {
+            opacity: 1;
+        }
+
+        /* File Attachment Modal */
+        .file-attach-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 2000;
+        }
+
+        .file-attach-modal-content {
+            background: white;
+            border-radius: 12px;
+            padding: 1.5rem;
+            max-width: 400px;
+            width: 90%;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+
+        .file-attach-modal h3 {
+            margin-bottom: 1rem;
+            font-size: 1rem;
+        }
+
+        .file-attach-list {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .file-attach-item {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            padding: 0.75rem;
+            border: 1px solid var(--gray-200);
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .file-attach-item:hover {
+            border-color: var(--primary);
+            background: var(--gray-50);
+        }
+
+        .file-attach-item.selected {
+            border-color: var(--primary);
+            background: rgba(37, 99, 235, 0.1);
+        }
+
+        .file-attach-item .checkbox {
+            width: 18px;
+            height: 18px;
+            border: 2px solid var(--gray-300);
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .file-attach-item.selected .checkbox {
+            background: var(--primary);
+            border-color: var(--primary);
+            color: white;
+        }
+
+        .file-attach-actions {
+            display: flex;
+            gap: 0.5rem;
+            margin-top: 1rem;
+            justify-content: flex-end;
+        }
+
+        .file-attach-actions button {
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.875rem;
+        }
+
+        .file-attach-cancel {
+            background: var(--gray-100);
+            border: 1px solid var(--gray-300);
+        }
+
+        .file-attach-confirm {
+            background: var(--primary);
+            border: none;
+            color: white;
+        }
+
+        /* Loading */
+        .loading {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.75rem;
+            color: var(--gray-500);
+        }
+
+        .loading-spinner {
+            width: 18px;
+            height: 18px;
+            border: 2px solid var(--gray-300);
+            border-top-color: var(--primary);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Sidebar */
+        .sidebar {
+            display: flex;
+            flex-direction: column;
+            gap: 0;
+            background: var(--gray-50);
+            overflow-y: auto;
+        }
+
+        .sidebar-section {
+            background: white;
+            border-bottom: 1px solid var(--gray-200);
+        }
+
+        .sidebar-section-header {
+            padding: 0.625rem 0.875rem;
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--gray-700);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .sidebar-section-header:hover {
+            background: var(--gray-50);
+        }
+
+        .sidebar-section-content {
+            padding: 0.5rem 0.875rem 0.875rem;
+        }
+
+        .sidebar-section.collapsed .sidebar-section-content {
+            display: none;
+        }
+
+        /* File Upload */
+        .upload-area {
+            border: 2px dashed var(--gray-300);
+            border-radius: 8px;
+            padding: 1rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            background: var(--gray-50);
+        }
+
+        .upload-area:hover {
+            border-color: var(--primary);
+            background: white;
+        }
+
+        .upload-area.dragover {
+            border-color: var(--primary);
+            background: var(--primary);
+            background: rgba(37, 99, 235, 0.1);
+        }
+
+        .upload-icon {
+            font-size: 1.5rem;
+            margin-bottom: 0.375rem;
+        }
+
+        .upload-text {
+            font-size: 0.75rem;
+            color: var(--gray-600);
+        }
+
+        .upload-hint {
+            font-size: 0.65rem;
+            color: var(--gray-400);
+            margin-top: 0.25rem;
+        }
+
+        .upload-progress {
+            margin-top: 0.5rem;
+            display: none;
+        }
+
+        .upload-progress.active {
+            display: block;
+        }
+
+        .progress-bar {
+            height: 4px;
+            background: var(--gray-200);
+            border-radius: 2px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: var(--primary);
+            transition: width 0.3s;
+        }
+
+        /* File List */
+        .file-list {
+            max-height: 200px;
+            overflow-y: auto;
+        }
+
+        .file-item {
+            display: flex;
+            align-items: center;
+            padding: 0.5rem;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: background 0.2s;
+            gap: 0.5rem;
+        }
+
+        .file-item:hover {
+            background: var(--gray-100);
+        }
+
+        .file-item.selected {
+            background: var(--primary);
+            color: white;
+        }
+
+        .file-item.selected .file-meta {
+            color: rgba(255,255,255,0.8);
+        }
+
+        .file-icon {
+            width: 32px;
+            height: 32px;
+            background: var(--gray-200);
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.875rem;
+            flex-shrink: 0;
+        }
+
+        .file-item.selected .file-icon {
+            background: rgba(255,255,255,0.2);
+        }
+
+        .file-info {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .file-name {
+            font-size: 0.75rem;
+            font-weight: 500;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .file-meta {
+            font-size: 0.65rem;
+            color: var(--gray-500);
+        }
+
+        .file-actions {
+            display: flex;
+            gap: 0.25rem;
+            opacity: 0;
+            transition: opacity 0.2s;
+        }
+
+        .file-item:hover .file-actions {
+            opacity: 1;
+        }
+
+        .file-action-btn {
+            width: 24px;
+            height: 24px;
+            border: none;
+            background: var(--gray-200);
+            border-radius: 4px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.7rem;
+            transition: background 0.2s;
+        }
+
+        .file-action-btn:hover {
+            background: var(--gray-300);
+        }
+
+        .file-action-btn.delete:hover {
+            background: var(--error);
+            color: white;
+        }
+
+        /* Empty State */
+        .empty-state {
+            text-align: center;
+            padding: 1rem;
+            color: var(--gray-500);
+            font-size: 0.75rem;
+        }
+
+        /* API Key Input */
+        .api-key-input {
+            width: 100%;
+            padding: 0.5rem;
+            border: 1px solid var(--gray-300);
+            border-radius: 6px;
+            font-size: 0.8rem;
+        }
+
+        /* Examples */
+        .example-list {
+            display: flex;
+            flex-direction: column;
+            gap: 0.375rem;
+        }
+
+        .example-item {
+            padding: 0.5rem;
+            background: var(--gray-50);
+            border-radius: 6px;
+            font-size: 0.75rem;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .example-item:hover {
+            background: var(--gray-100);
+        }
+
+        /* Tools List */
+        .tools-list {
+            max-height: 150px;
+            overflow-y: auto;
+        }
+
+        .tool-item {
+            padding: 0.375rem 0;
+            border-bottom: 1px solid var(--gray-100);
+            font-size: 0.7rem;
+        }
+
+        .tool-item:last-child {
+            border-bottom: none;
+        }
+
+        .tool-name {
+            font-weight: 500;
+            color: var(--gray-700);
+        }
+
+        .tool-type {
+            color: var(--gray-500);
+            font-size: 0.65rem;
+        }
+
+        /* Tool Executions Panel */
+        .tool-executions-list {
+            max-height: 400px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .tool-execution-group {
+            background: var(--gray-50);
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        .tool-execution-group-header {
+            padding: 0.5rem 0.625rem;
+            background: var(--gray-100);
+            font-size: 0.7rem;
+            font-weight: 600;
+            color: var(--gray-600);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+        }
+
+        .tool-execution-group-header:hover {
+            background: var(--gray-200);
+        }
+
+        .tool-execution-group.collapsed .tool-execution-group-content {
+            display: none;
+        }
+
+        .tool-execution-group-content {
+            padding: 0.375rem;
+        }
+
+        .tool-exec-item {
+            background: white;
+            border: 1px solid var(--gray-200);
+            border-radius: 6px;
+            margin-bottom: 0.375rem;
+            overflow: hidden;
+        }
+
+        .tool-exec-item:last-child {
+            margin-bottom: 0;
+        }
+
+        .tool-exec-header {
+            padding: 0.5rem 0.625rem;
+            font-size: 0.75rem;
+            font-weight: 500;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+            background: white;
+        }
+
+        .tool-exec-header:hover {
+            background: var(--gray-50);
+        }
+
+        .tool-exec-name {
+            display: flex;
+            align-items: center;
+            gap: 0.375rem;
+        }
+
+        .tool-exec-icon {
+            font-size: 0.875rem;
+        }
+
+        .tool-exec-status {
+            display: flex;
+            align-items: center;
+            gap: 0.25rem;
+            font-size: 0.65rem;
+            font-weight: 400;
+        }
+
+        .tool-exec-status.success {
+            color: var(--success);
+        }
+
+        .tool-exec-status.error {
+            color: var(--error);
+        }
+
+        .tool-exec-status.running {
+            color: var(--primary);
+        }
+
+        .tool-exec-body {
+            display: none;
+            padding: 0.5rem 0.625rem;
+            background: var(--gray-50);
+            border-top: 1px solid var(--gray-200);
+        }
+
+        .tool-exec-item.expanded .tool-exec-body {
+            display: block;
+        }
+
+        .tool-exec-output {
+            font-size: 0.7rem;
+            font-family: 'Monaco', 'Menlo', monospace;
+            background: var(--gray-800);
+            color: var(--gray-100);
+            padding: 0.5rem;
+            border-radius: 4px;
+            max-height: 200px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+            word-break: break-all;
+        }
+
+        .tool-executions-empty {
+            text-align: center;
+            padding: 1rem;
+            color: var(--gray-400);
+            font-size: 0.75rem;
+        }
+
+        .tool-exec-badge {
+            background: var(--primary);
+            color: white;
+            font-size: 0.6rem;
+            padding: 0.125rem 0.375rem;
+            border-radius: 10px;
+            font-weight: 600;
+        }
+
+        .tool-exec-running-indicator {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.25rem;
+        }
+
+        .tool-exec-running-indicator .loading-spinner {
+            width: 12px;
+            height: 12px;
+            border-width: 1.5px;
+        }
+
+        /* Execution Details Panel */
+        .execution-details-container {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .detail-group {
+            border: 1px solid var(--gray-200);
+            border-radius: 6px;
+            overflow: hidden;
+        }
+
+        .detail-group-header {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.5rem 0.625rem;
+            background: var(--gray-50);
+            cursor: pointer;
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: var(--gray-700);
+            transition: background 0.2s;
+        }
+
+        .detail-group-header:hover {
+            background: var(--gray-100);
+        }
+
+        .detail-group-header .toggle-icon {
+            margin-left: auto;
+            color: var(--gray-400);
+            font-size: 0.6rem;
+            transition: transform 0.2s;
+        }
+
+        .detail-group:not(.collapsed) .toggle-icon {
+            transform: rotate(90deg);
+        }
+
+        .detail-badge {
+            background: var(--primary);
+            color: white;
+            font-size: 0.6rem;
+            padding: 0.125rem 0.375rem;
+            border-radius: 10px;
+            font-weight: 600;
+        }
+
+        .detail-badge.empty {
+            background: var(--gray-300);
+        }
+
+        .detail-group-content {
+            padding: 0.5rem 0.625rem;
+            max-height: 300px;
+            overflow-y: auto;
+            font-size: 0.75rem;
+            display: none;
+        }
+
+        .detail-group:not(.collapsed) .detail-group-content {
+            display: block;
+        }
+
+        .detail-empty {
+            text-align: center;
+            padding: 0.5rem;
+            color: var(--gray-400);
+            font-size: 0.7rem;
+        }
+
+        /* KG Content Styling */
+        .kg-entities {
+            margin-bottom: 0.5rem;
+        }
+
+        .kg-entity-tag {
+            display: inline-block;
+            background: var(--primary-light);
+            color: white;
+            padding: 0.125rem 0.375rem;
+            border-radius: 4px;
+            font-size: 0.65rem;
+            margin: 0.125rem;
+        }
+
+        .kg-triple {
+            background: var(--gray-50);
+            padding: 0.375rem 0.5rem;
+            border-radius: 4px;
+            margin-bottom: 0.25rem;
+            font-size: 0.7rem;
+            border-left: 3px solid var(--primary);
+        }
+
+        .kg-triple-head {
+            color: var(--primary-dark);
+            font-weight: 600;
+        }
+
+        .kg-triple-relation {
+            color: var(--gray-500);
+            font-style: italic;
+        }
+
+        .kg-triple-tail {
+            color: var(--success);
+        }
+
+        /* Expert Opinion Styling */
+        .expert-opinion {
+            background: var(--gray-50);
+            border-radius: 6px;
+            padding: 0.5rem;
+            margin-bottom: 0.5rem;
+            border-left: 3px solid var(--warning);
+        }
+
+        .expert-header {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            margin-bottom: 0.375rem;
+        }
+
+        .expert-avatar {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: var(--primary);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.65rem;
+            font-weight: 600;
+        }
+
+        .expert-info {
+            flex: 1;
+        }
+
+        .expert-name {
+            font-weight: 600;
+            font-size: 0.75rem;
+            color: var(--gray-800);
+        }
+
+        .expert-title {
+            font-size: 0.65rem;
+            color: var(--gray-500);
+        }
+
+        .expert-response {
+            font-size: 0.7rem;
+            color: var(--gray-700);
+            line-height: 1.4;
+            white-space: pre-wrap;
+        }
+
+        /* Agent Execution Log */
+        .agent-log {
+            background: var(--gray-800);
+            color: var(--gray-100);
+            padding: 0.5rem;
+            border-radius: 4px;
+            font-family: 'Monaco', 'Menlo', monospace;
+            font-size: 0.65rem;
+            white-space: pre-wrap;
+            word-break: break-word;
+            max-height: 250px;
+            overflow-y: auto;
+        }
+
+        .agent-log-section {
+            margin-bottom: 0.5rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 1px solid var(--gray-600);
+        }
+
+        .agent-log-section:last-child {
+            border-bottom: none;
+            margin-bottom: 0;
+            padding-bottom: 0;
+        }
+
+        .agent-log-header {
+            color: var(--warning);
+            font-weight: 600;
+            margin-bottom: 0.25rem;
+        }
+
+        /* Welcome Message */
+        .welcome {
+            text-align: center;
+            padding: 2rem 1rem;
+            color: var(--gray-500);
+        }
+
+        .welcome h2 {
+            color: var(--gray-700);
+            margin-bottom: 0.375rem;
+            font-size: 1.1rem;
+        }
+
+        .welcome p {
+            margin-bottom: 0.75rem;
+            font-size: 0.85rem;
+        }
+
+        /* Action Buttons */
+        .action-btn {
+            width: 100%;
+            padding: 0.5rem;
+            background: var(--gray-100);
+            border: 1px solid var(--gray-300);
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.8rem;
+            transition: background 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.375rem;
+        }
+
+        .action-btn:hover {
+            background: var(--gray-200);
+        }
+
+        .action-btn.primary {
+            background: var(--primary);
+            border-color: var(--primary);
+            color: white;
+        }
+
+        .action-btn.primary:hover {
+            background: var(--primary-dark);
+        }
+
+        /* Session Info */
+        .session-info {
+            font-size: 0.7rem;
+            color: var(--gray-500);
+            margin-top: 0.375rem;
+        }
+
+        .session-info .label {
+            font-weight: 500;
+        }
+
+        /* History Sessions Styles */
+        .history-session-list {
+            max-height: 300px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 0.375rem;
+        }
+
+        .history-session-item {
+            padding: 0.625rem;
+            background: var(--gray-50);
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s;
+            border: 1px solid transparent;
+        }
+
+        .history-session-item:hover {
+            background: var(--gray-100);
+            border-color: var(--gray-300);
+        }
+
+        .history-session-item.active {
+            background: rgba(37, 99, 235, 0.1);
+            border-color: var(--primary);
+        }
+
+        .history-session-title {
+            font-size: 0.8rem;
+            font-weight: 500;
+            color: var(--gray-800);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            margin-bottom: 0.25rem;
+        }
+
+        .history-session-meta {
+            font-size: 0.65rem;
+            color: var(--gray-500);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .history-session-meta .message-count {
+            background: var(--gray-200);
+            padding: 0.125rem 0.375rem;
+            border-radius: 10px;
+            font-size: 0.6rem;
+        }
+
+        .history-session-item.active .history-session-meta .message-count {
+            background: var(--primary);
+            color: white;
+        }
+
+        .history-actions {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 0.75rem;
+        }
+
+        .history-actions button {
+            flex: 1;
+            padding: 0.5rem;
+            font-size: 0.75rem;
+            border-radius: 6px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.25rem;
+        }
+
+        .new-session-btn {
+            background: var(--primary);
+            border: none;
+            color: white;
+        }
+
+        .new-session-btn:hover {
+            background: var(--primary-dark);
+        }
+
+        .refresh-sessions-btn {
+            background: var(--gray-100);
+            border: 1px solid var(--gray-300);
+            color: var(--gray-700);
+        }
+
+        .refresh-sessions-btn:hover {
+            background: var(--gray-200);
+        }
+
+        .history-empty {
+            text-align: center;
+            padding: 1rem;
+            color: var(--gray-400);
+            font-size: 0.75rem;
+        }
+
+        .history-loading {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            padding: 1rem;
+            color: var(--gray-500);
+            font-size: 0.75rem;
+        }
+
+        .history-loading .loading-spinner {
+            width: 14px;
+            height: 14px;
+        }
+
+        .delete-session-btn {
+            opacity: 0;
+            background: none;
+            border: none;
+            color: var(--gray-400);
+            cursor: pointer;
+            padding: 0.25rem;
+            font-size: 0.7rem;
+            transition: all 0.2s;
+        }
+
+        .history-session-item:hover .delete-session-btn {
+            opacity: 1;
+        }
+
+        .delete-session-btn:hover {
+            color: var(--error);
+        }
+
+        /* Profile Section Styles */
+        .profile-summary {
+            padding: 0.75rem;
+            background: linear-gradient(135deg, rgba(37, 99, 235, 0.1) 0%, rgba(16, 185, 129, 0.1) 100%);
+            border-radius: 8px;
+            font-size: 0.75rem;
+            color: var(--gray-700);
+            margin-bottom: 0.75rem;
+            border: 1px solid rgba(37, 99, 235, 0.2);
+        }
+
+        .profile-summary.empty {
+            background: var(--gray-50);
+            border-color: var(--gray-200);
+            color: var(--gray-400);
+            text-align: center;
+        }
+
+        .profile-categories {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .profile-category {
+            background: var(--gray-50);
+            border-radius: 6px;
+            overflow: hidden;
+            border: 1px solid var(--gray-200);
+        }
+
+        .profile-category-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.5rem 0.625rem;
+            font-size: 0.7rem;
+            font-weight: 600;
+            color: var(--gray-600);
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .profile-category-header:hover {
+            background: var(--gray-100);
+        }
+
+        .profile-category-header .category-count {
+            background: var(--gray-200);
+            padding: 0.125rem 0.375rem;
+            border-radius: 10px;
+            font-size: 0.6rem;
+            font-weight: 500;
+        }
+
+        .profile-category-header .category-count.has-items {
+            background: var(--primary);
+            color: white;
+        }
+
+        .profile-category-items {
+            display: none;
+            padding: 0 0.625rem 0.5rem;
+        }
+
+        .profile-category.expanded .profile-category-items {
+            display: block;
+        }
+
+        .profile-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 0.375rem;
+            padding: 0.25rem 0;
+            font-size: 0.7rem;
+            color: var(--gray-700);
+            position: relative;
+        }
+
+        .profile-item::before {
+            content: "•";
+            color: var(--primary);
+            font-weight: bold;
+            flex-shrink: 0;
+        }
+
+        .profile-item-text {
+            flex: 1;
+            word-break: break-word;
+        }
+
+        .profile-item-actions {
+            display: none;
+            gap: 0.125rem;
+            flex-shrink: 0;
+        }
+
+        .profile-item:hover .profile-item-actions {
+            display: flex;
+        }
+
+        .profile-item-btn {
+            background: none;
+            border: none;
+            padding: 0.125rem;
+            cursor: pointer;
+            font-size: 0.6rem;
+            opacity: 0.5;
+            transition: opacity 0.2s;
+        }
+
+        .profile-item-btn:hover {
+            opacity: 1;
+        }
+
+        .profile-item-btn.edit-btn:hover {
+            color: var(--primary);
+        }
+
+        .profile-item-btn.delete-btn:hover {
+            color: var(--error);
+        }
+
+        .profile-item-edit {
+            display: flex;
+            gap: 0.25rem;
+            width: 100%;
+        }
+
+        .profile-item-edit input {
+            flex: 1;
+            font-size: 0.7rem;
+            padding: 0.25rem 0.375rem;
+            border: 1px solid var(--primary);
+            border-radius: 4px;
+            outline: none;
+        }
+
+        .profile-item-edit button {
+            padding: 0.25rem 0.5rem;
+            font-size: 0.6rem;
+            border-radius: 4px;
+            cursor: pointer;
+            border: none;
+        }
+
+        .profile-item-edit .save-btn {
+            background: var(--primary);
+            color: white;
+        }
+
+        .profile-item-edit .cancel-btn {
+            background: var(--gray-200);
+            color: var(--gray-600);
+        }
+
+        .profile-actions {
+            display: flex;
+            gap: 0.375rem;
+            margin-top: 0.75rem;
+        }
+
+        .profile-actions button {
+            flex: 1;
+            padding: 0.5rem;
+            font-size: 0.7rem;
+            border-radius: 6px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.25rem;
+            transition: all 0.2s;
+        }
+
+        .compress-profile-btn {
+            background: var(--primary);
+            border: none;
+            color: white;
+        }
+
+        .compress-profile-btn:hover {
+            background: var(--primary-dark);
+        }
+
+        .compress-profile-btn:disabled {
+            background: var(--gray-300);
+            cursor: not-allowed;
+        }
+
+        .clear-profile-btn {
+            background: var(--gray-100);
+            border: 1px solid var(--gray-300);
+            color: var(--gray-600);
+        }
+
+        .clear-profile-btn:hover {
+            background: var(--gray-200);
+            color: var(--error);
+            border-color: var(--error);
+        }
+
+        .profile-loading {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            padding: 1rem;
+            color: var(--gray-500);
+            font-size: 0.75rem;
+        }
+
+        .profile-loading .loading-spinner {
+            width: 14px;
+            height: 14px;
+        }
+
+        /* Scrollbar styling */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--gray-300);
+            border-radius: 3px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--gray-400);
+        }
+
+        /* Toast notifications */
+        .toast-container {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            z-index: 2000;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .toast {
+            padding: 12px 16px;
+            border-radius: 8px;
+            color: white;
+            font-size: 0.85rem;
+            animation: slideIn 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            max-width: 320px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+
+        .toast.success { background: var(--success); }
+        .toast.error { background: var(--error); }
+        .toast.warning { background: var(--warning); }
+        .toast.info { background: var(--primary); }
+
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+
+        /* Hidden file input */
+        .hidden-input {
+            display: none;
+        }
+
+        /* Voice Input Button */
+        .voice-btn {
+            padding: 0.625rem;
+            background: var(--gray-100);
+            border: 1px solid var(--gray-300);
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1rem;
+        }
+
+        .voice-btn:hover {
+            background: var(--gray-200);
+            border-color: var(--primary);
+        }
+
+        .voice-btn.recording {
+            background: var(--error);
+            border-color: var(--error);
+            color: white;
+            animation: pulse-recording 1s infinite;
+        }
+
+        @keyframes pulse-recording {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        /* TTS Button for Messages */
+        .tts-btn {
+            background: transparent;
+            border: none;
+            cursor: pointer;
+            font-size: 0.875rem;
+            padding: 0.25rem 0.5rem;
+            border-radius: 4px;
+            transition: all 0.2s;
+            color: var(--gray-500);
+            margin-left: 0.5rem;
+        }
+
+        .tts-btn:hover {
+            background: var(--gray-200);
+            color: var(--primary);
+        }
+
+        .tts-btn.speaking {
+            color: var(--primary);
+            animation: pulse-speaking 0.5s infinite;
+        }
+
+        @keyframes pulse-speaking {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .message-header {
+            display: flex;
+            align-items: center;
+        }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <h1>
+            <span>🏥</span>
+            CURA
+        </h1>
+        <div class="header-status">
+            <div class="status-dot" id="statusDot"></div>
+            <span id="statusText">Connected</span>
+        </div>
+    </header>
+
+    <div class="main-container">
+        <!-- CT Viewer Panel -->
+        <div class="viewer-panel" id="viewerPanel">
+            <div class="viewer-header">
+                <div class="viewer-title">
+                    <span>📷</span>
+                    <span id="viewerFileName">CT Viewer</span>
+                </div>
+                <div class="viewer-controls">
+                    <button class="viewer-btn" id="attachViewedFileBtn" title="Attach to Chat" style="display: none;">📎</button>
+                    <button class="viewer-btn" id="resetViewBtn" title="Reset View">↺</button>
+                    <button class="viewer-btn" id="zoomInBtn" title="Zoom In">+</button>
+                    <button class="viewer-btn" id="zoomOutBtn" title="Zoom Out">−</button>
+                    <button class="viewer-btn" id="fullscreenBtn" title="Toggle Fullscreen">⛶</button>
+                </div>
+            </div>
+            <div class="viewer-canvas-container" id="viewerContainer">
+                <div class="viewer-placeholder" id="viewerPlaceholder">
+                    <div class="viewer-placeholder-icon">🩻</div>
+                    <div>No CT scan loaded</div>
+                    <div style="font-size: 0.75rem; margin-top: 0.5rem;">Upload a .nii.gz file to view</div>
+                </div>
+                <canvas id="viewerCanvas" class="viewer-canvas" style="display: none;"></canvas>
+                <div class="viewer-info" id="viewerInfo" style="display: none;"></div>
+                <div class="viewer-loading" id="viewerLoading" style="display: none;">
+                    <div class="viewer-loading-spinner"></div>
+                </div>
+            </div>
+            <div class="viewer-toolbar" id="viewerToolbar" style="display: none;">
+                <div class="toolbar-row">
+                    <span class="toolbar-label">Axis:</span>
+                    <div class="axis-buttons">
+                        <button class="axis-btn active" data-axis="axial">Axial</button>
+                        <button class="axis-btn" data-axis="coronal">Coronal</button>
+                        <button class="axis-btn" data-axis="sagittal">Sagittal</button>
+                    </div>
+                </div>
+                <div class="toolbar-row">
+                    <span class="toolbar-label">Slice:</span>
+                    <input type="range" class="toolbar-slider" id="sliceSlider" min="0" max="100" value="50">
+                    <span class="toolbar-value" id="sliceValue">50</span>
+                </div>
+                <div class="toolbar-row">
+                    <span class="toolbar-label">W/C:</span>
+                    <input type="range" class="toolbar-slider" id="windowCenterSlider" min="-1000" max="1000" value="40">
+                    <span class="toolbar-value" id="windowCenterValue">40</span>
+                </div>
+                <div class="toolbar-row">
+                    <span class="toolbar-label">W/W:</span>
+                    <input type="range" class="toolbar-slider" id="windowWidthSlider" min="1" max="2000" value="400">
+                    <span class="toolbar-value" id="windowWidthValue">400</span>
+                </div>
+                <div class="toolbar-row">
+                    <span class="toolbar-label">Preset:</span>
+                    <div class="preset-buttons">
+                        <button class="preset-btn active" data-wc="40" data-ww="400">Soft</button>
+                        <button class="preset-btn" data-wc="-600" data-ww="1500">Lung</button>
+                        <button class="preset-btn" data-wc="300" data-ww="1500">Bone</button>
+                        <button class="preset-btn" data-wc="50" data-ww="350">Brain</button>
+                        <button class="preset-btn" data-wc="60" data-ww="400">Liver</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Chat Area -->
+        <div class="chat-container">
+            <div class="chat-messages" id="chatMessages">
+                <div class="welcome">
+                    <h2>Welcome to CURA</h2>
+                    <p>Ask any clinical or medical question to get started.</p>
+                    <p style="font-size: 0.75rem; color: var(--gray-400);">Powered by CURA + LangChain + LangGraph</p>
+                </div>
+            </div>
+
+            <div class="chat-input-container">
+                <div class="attached-files-bar" id="attachedFilesBar" style="display: none;">
+                    <span style="font-size: 0.7rem; color: var(--gray-500);">Attached:</span>
+                    <div class="attached-files-list" id="attachedFilesList"></div>
+                </div>
+                <div class="chat-input-wrapper">
+                    <button class="attach-btn" id="attachBtn" title="Attach file to message">
+                        <span>📎</span>
+                    </button>
+                    <button class="voice-btn" id="voiceBtn" onclick="toggleVoiceInput()" title="Voice input (speech-to-text)">
+                        <span id="voiceIcon">🎤</span>
+                    </button>
+                    <textarea
+                        class="chat-input"
+                        id="chatInput"
+                        placeholder="Ask a clinical question... (click 🎤 for voice input)"
+                        rows="1"
+                    ></textarea>
+                    <button class="send-button" id="sendButton" onclick="sendMessage()">
+                        <span>Send</span>
+                        <span>↑</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sidebar -->
+        <div class="sidebar">
+            <!-- File Upload Section -->
+            <div class="sidebar-section">
+                <div class="sidebar-section-header" onclick="toggleSection(this)">
+                    <span>📁 File Upload</span>
+                    <span>▼</span>
+                </div>
+                <div class="sidebar-section-content">
+                    <div class="upload-area" id="uploadArea">
+                        <div class="upload-icon">📤</div>
+                        <div class="upload-text">Click or drag to upload</div>
+                        <div class="upload-hint">.nii.gz, .dcm, .png, .jpg</div>
+                    </div>
+                    <div class="upload-progress" id="uploadProgress">
+                        <div class="progress-bar">
+                            <div class="progress-fill" id="progressFill" style="width: 0%"></div>
+                        </div>
+                    </div>
+                    <input type="file" class="hidden-input" id="fileInput" accept=".nii,.nii.gz,.dcm,.dicom,.png,.jpg,.jpeg,.json,.csv">
+                </div>
+            </div>
+
+            <!-- Files Section -->
+            <div class="sidebar-section">
+                <div class="sidebar-section-header" onclick="toggleSection(this)">
+                    <span>📂 Files (<span id="fileCount">0</span>)</span>
+                    <span>▼</span>
+                </div>
+                <div class="sidebar-section-content">
+                    <div class="file-list" id="fileList">
+                        <div class="empty-state">No files uploaded</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- API Key Section -->
+            <div class="sidebar-section">
+                <div class="sidebar-section-header" onclick="toggleSection(this)">
+                    <span>🔑 Settings</span>
+                    <span>▼</span>
+                </div>
+                <div class="sidebar-section-content">
+                    <input
+                        type="password"
+                        class="api-key-input"
+                        id="apiKey"
+                        placeholder="Enter API key"
+                        value=""
+                    >
+                    <div class="session-info">
+                        <span class="label">Session:</span>
+                        <span id="sessionId">New</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- History Sessions Section -->
+            <div class="sidebar-section">
+                <div class="sidebar-section-header" onclick="toggleSection(this)">
+                    <span>📜 History Sessions (<span id="sessionCount">0</span>)</span>
+                    <span>▼</span>
+                </div>
+                <div class="sidebar-section-content">
+                    <div class="history-actions">
+                        <button class="new-session-btn" onclick="startNewSession()">➕ New</button>
+                        <button class="refresh-sessions-btn" onclick="loadHistorySessions()">🔄</button>
+                    </div>
+                    <div class="history-session-list" id="historySessionList">
+                        <div class="history-loading">
+                            <div class="loading-spinner"></div>
+                            <span>Loading sessions...</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- User Profile Section -->
+            <div class="sidebar-section" id="profileSection">
+                <div class="sidebar-section-header" onclick="toggleSection(this)">
+                    <span>📋 Patient Profile (<span id="profileItemCount">0</span>)</span>
+                    <span>▼</span>
+                </div>
+                <div class="sidebar-section-content">
+                    <div id="profileSummaryContainer">
+                        <div class="profile-summary empty" id="profileSummary">
+                            No patient profile data yet
+                        </div>
+                    </div>
+                    <div class="profile-categories" id="profileCategories">
+                        <!-- Categories will be populated dynamically -->
+                    </div>
+                    <div class="profile-actions">
+                        <button class="compress-profile-btn" onclick="compressCurrentSession()" id="compressBtn" disabled>
+                            📥 Extract Info
+                        </button>
+                        <button class="clear-profile-btn" onclick="clearUserProfile()">
+                            🗑️ Clear
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Examples Section -->
+            <div class="sidebar-section">
+                <div class="sidebar-section-header" onclick="toggleSection(this)">
+                    <span>💡 Examples</span>
+                    <span>▼</span>
+                </div>
+                <div class="sidebar-section-content">
+                    <div class="example-list">
+                        <div class="example-item" onclick="setExample(this)">
+                            What is the ICD-10 code for type 2 diabetes?
+                        </div>
+                        <div class="example-item" onclick="setExample(this)">
+                            Calculate BMI for 70kg, 1.75m
+                        </div>
+                        <div class="example-item" onclick="setExample(this)">
+                            What medications are recommended for hypertension?
+                        </div>
+                        <div class="example-item" onclick="setExample(this)">
+                            Convert 126 mg/dL glucose to mmol/L
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tool Executions Section -->
+            <div class="sidebar-section" id="toolExecutionsSection">
+                <div class="sidebar-section-header" onclick="toggleSection(this)">
+                    <span>⚡ Tool Executions (<span id="toolExecCount">0</span>)</span>
+                    <span>▼</span>
+                </div>
+                <div class="sidebar-section-content">
+                    <div class="tool-executions-list" id="toolExecutionsList">
+                        <div class="tool-executions-empty">No tools executed yet</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Execution Details Section -->
+            <div class="sidebar-section" id="executionDetailsSection">
+                <div class="sidebar-section-header" onclick="toggleSection(this)">
+                    <span>📋 Execution Details</span>
+                    <span>▼</span>
+                </div>
+                <div class="sidebar-section-content">
+                    <div class="execution-details-container" id="executionDetailsContainer">
+                        <!-- KG Context -->
+                        <div class="detail-group collapsed" id="kgDetailGroup">
+                            <div class="detail-group-header" onclick="toggleDetailGroup(this)">
+                                <span>🔗 Knowledge Graph</span>
+                                <span class="detail-badge" id="kgBadge">0</span>
+                                <span class="toggle-icon">▶</span>
+                            </div>
+                            <div class="detail-group-content" id="kgContent">
+                                <div class="detail-empty">No KG data available</div>
+                            </div>
+                        </div>
+                        <!-- Expert Panel -->
+                        <div class="detail-group collapsed" id="expertDetailGroup">
+                            <div class="detail-group-header" onclick="toggleDetailGroup(this)">
+                                <span>👨‍⚕️ Expert Panel</span>
+                                <span class="detail-badge" id="expertBadge">0</span>
+                                <span class="toggle-icon">▶</span>
+                            </div>
+                            <div class="detail-group-content" id="expertContent">
+                                <div class="detail-empty">No expert opinions available</div>
+                            </div>
+                        </div>
+                        <!-- Agent Execution -->
+                        <div class="detail-group collapsed" id="agentDetailGroup">
+                            <div class="detail-group-header" onclick="toggleDetailGroup(this)">
+                                <span>🤖 Agent Execution</span>
+                                <span class="toggle-icon">▶</span>
+                            </div>
+                            <div class="detail-group-content" id="agentContent">
+                                <div class="detail-empty">No agent execution log available</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tools Section -->
+            <div class="sidebar-section collapsed">
+                <div class="sidebar-section-header" onclick="toggleSection(this)">
+                    <span>🔧 Available Tools (<span id="toolCount">0</span>)</span>
+                    <span>▶</span>
+                </div>
+                <div class="sidebar-section-content">
+                    <div class="tools-list" id="toolsList">
+                        Loading tools...
+                    </div>
+                </div>
+            </div>
+
+            <!-- Actions Section -->
+            <div class="sidebar-section">
+                <div class="sidebar-section-header" onclick="toggleSection(this)">
+                    <span>⚡ Actions</span>
+                    <span>▼</span>
+                </div>
+                <div class="sidebar-section-content">
+                    <button class="action-btn" onclick="clearChat()">
+                        🗑️ Clear Conversation
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <script>
+        // =========================================================================
+        // Device ID (Multi-user support)
+        // =========================================================================
+        function getDeviceId() {
+            let deviceId = localStorage.getItem('cura_device_id');
+            if (!deviceId) {
+                // Generate a unique device ID
+                deviceId = 'device_' + Date.now().toString(36) + '_' + Math.random().toString(36).substring(2, 9);
+                localStorage.setItem('cura_device_id', deviceId);
+            }
+            return deviceId;
+        }
+
+        function getUserId() {
+            return getDeviceId();
+        }
+
+        // =========================================================================
+        // State
+        // =========================================================================
+        let sessionId = null;
+        let isLoading = false;
+        let currentFile = null;
+        let files = [];
+        let attachedFiles = []; // Files attached to current message
+        let toolExecutions = []; // Array of {id, timestamp, tools: [{tool_name, ok, data, error, latency_ms}]}
+
+        // Viewer state
+        let viewerState = {
+            fileId: null,
+            viewerType: null, // 'volumetric' (NIfTI), 'dicom', or 'image'
+            axis: 'axial',
+            sliceIndex: 0,
+            frameIndex: 0, // For DICOM multi-frame
+            numFrames: 1, // Total frames for DICOM
+            maxSlices: { axial: 0, coronal: 0, sagittal: 0 },
+            dimensions: [0, 0, 0],
+            windowCenter: 40,
+            windowWidth: 400,
+            zoom: 1,
+            panX: 0,
+            panY: 0,
+            isDragging: false,
+            lastX: 0,
+            lastY: 0,
+            updatePending: false,
+            updateRequestId: 0,
+            sliceCache: new Map(), // Cache for loaded slices
+            preloadRadius: 3 // Number of slices to preload in each direction
+        };
+
+        // =========================================================================
+        // DOM Elements
+        // =========================================================================
+        const chatMessages = document.getElementById('chatMessages');
+        const chatInput = document.getElementById('chatInput');
+        const sendButton = document.getElementById('sendButton');
+        const apiKeyInput = document.getElementById('apiKey');
+        const sessionIdSpan = document.getElementById('sessionId');
+        const statusDot = document.getElementById('statusDot');
+        const statusText = document.getElementById('statusText');
+        const toolsList = document.getElementById('toolsList');
+        const toolCount = document.getElementById('toolCount');
+        const fileList = document.getElementById('fileList');
+        const fileCountSpan = document.getElementById('fileCount');
+        const uploadArea = document.getElementById('uploadArea');
+        const fileInput = document.getElementById('fileInput');
+        const uploadProgress = document.getElementById('uploadProgress');
+        const progressFill = document.getElementById('progressFill');
+        const viewerPanel = document.getElementById('viewerPanel');
+        const viewerContainer = document.getElementById('viewerContainer');
+        const viewerCanvas = document.getElementById('viewerCanvas');
+        const viewerPlaceholder = document.getElementById('viewerPlaceholder');
+        const viewerToolbar = document.getElementById('viewerToolbar');
+        const viewerInfo = document.getElementById('viewerInfo');
+        const viewerFileName = document.getElementById('viewerFileName');
+        const sliceSlider = document.getElementById('sliceSlider');
+        const sliceValue = document.getElementById('sliceValue');
+        const windowCenterSlider = document.getElementById('windowCenterSlider');
+        const windowCenterValue = document.getElementById('windowCenterValue');
+        const windowWidthSlider = document.getElementById('windowWidthSlider');
+        const windowWidthValue = document.getElementById('windowWidthValue');
+        const attachBtn = document.getElementById('attachBtn');
+        const attachedFilesBar = document.getElementById('attachedFilesBar');
+        const attachedFilesList = document.getElementById('attachedFilesList');
+        const viewerLoading = document.getElementById('viewerLoading');
+        const toolExecutionsList = document.getElementById('toolExecutionsList');
+        const toolExecCount = document.getElementById('toolExecCount');
+
+        // =========================================================================
+        // Initialize
+        // =========================================================================
+        document.addEventListener('DOMContentLoaded', () => {
+            loadTools();
+            loadFiles();
+            loadHistorySessions();
+            loadUserProfile();
+            checkHealth();
+            setupEventListeners();
+        });
+
+        function setupEventListeners() {
+            // Chat input
+            chatInput.addEventListener('input', () => {
+                chatInput.style.height = 'auto';
+                chatInput.style.height = Math.min(chatInput.scrollHeight, 120) + 'px';
+            });
+
+            chatInput.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    sendMessage();
+                }
+            });
+
+            // File upload
+            uploadArea.addEventListener('click', () => fileInput.click());
+            fileInput.addEventListener('change', handleFileSelect);
+
+            uploadArea.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                uploadArea.classList.add('dragover');
+            });
+
+            uploadArea.addEventListener('dragleave', () => {
+                uploadArea.classList.remove('dragover');
+            });
+
+            uploadArea.addEventListener('drop', (e) => {
+                e.preventDefault();
+                uploadArea.classList.remove('dragover');
+                if (e.dataTransfer.files.length > 0) {
+                    handleFileUpload(e.dataTransfer.files[0]);
+                }
+            });
+
+            // Viewer controls
+            document.getElementById('fullscreenBtn').addEventListener('click', toggleFullscreen);
+            document.getElementById('zoomInBtn').addEventListener('click', () => zoomViewer(1.2));
+            document.getElementById('zoomOutBtn').addEventListener('click', () => zoomViewer(0.8));
+            document.getElementById('resetViewBtn').addEventListener('click', resetView);
+            document.getElementById('attachViewedFileBtn').addEventListener('click', attachViewedFile);
+
+            // Slice slider
+            sliceSlider.addEventListener('input', (e) => {
+                viewerState.sliceIndex = parseInt(e.target.value);
+                sliceValue.textContent = viewerState.sliceIndex;
+                updateViewer();
+            });
+
+            // Window/Level sliders
+            windowCenterSlider.addEventListener('input', (e) => {
+                viewerState.windowCenter = parseInt(e.target.value);
+                windowCenterValue.textContent = viewerState.windowCenter;
+                updateViewer();
+            });
+
+            windowWidthSlider.addEventListener('input', (e) => {
+                viewerState.windowWidth = parseInt(e.target.value);
+                windowWidthValue.textContent = viewerState.windowWidth;
+                updateViewer();
+            });
+
+            // Axis buttons
+            document.querySelectorAll('.axis-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('.axis-btn').forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    viewerState.axis = btn.dataset.axis;
+                    // Update slider max and center to middle of new axis
+                    const max = viewerState.maxSlices[viewerState.axis] - 1;
+                    sliceSlider.max = max;
+                    viewerState.sliceIndex = Math.floor(max / 2);
+                    sliceSlider.value = viewerState.sliceIndex;
+                    sliceValue.textContent = viewerState.sliceIndex;
+                    updateViewer();
+                });
+            });
+
+            // Preset buttons
+            document.querySelectorAll('.preset-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    viewerState.windowCenter = parseInt(btn.dataset.wc);
+                    viewerState.windowWidth = parseInt(btn.dataset.ww);
+                    windowCenterSlider.value = viewerState.windowCenter;
+                    windowWidthSlider.value = viewerState.windowWidth;
+                    windowCenterValue.textContent = viewerState.windowCenter;
+                    windowWidthValue.textContent = viewerState.windowWidth;
+                    updateViewer();
+                });
+            });
+
+            // Canvas mouse events for pan and zoom
+            viewerCanvas.addEventListener('mousedown', startDrag);
+            viewerCanvas.addEventListener('mousemove', drag);
+            viewerCanvas.addEventListener('mouseup', endDrag);
+            viewerCanvas.addEventListener('mouseleave', endDrag);
+            viewerCanvas.addEventListener('wheel', handleWheel);
+
+            // Keyboard shortcuts
+            document.addEventListener('keydown', (e) => {
+                // Don't trigger shortcuts when typing in input fields
+                const activeElement = document.activeElement;
+                const isTyping = activeElement && (
+                    activeElement.tagName === 'INPUT' ||
+                    activeElement.tagName === 'TEXTAREA' ||
+                    activeElement.isContentEditable
+                );
+
+                if (viewerState.fileId && !isTyping) {
+                    if (e.key === 'ArrowUp' || e.key === 'ArrowRight') {
+                        e.preventDefault();
+                        navigateSlice(1);
+                    } else if (e.key === 'ArrowDown' || e.key === 'ArrowLeft') {
+                        e.preventDefault();
+                        navigateSlice(-1);
+                    }
+                }
+
+                // Escape should always work for exiting fullscreen
+                if (e.key === 'Escape' && viewerPanel.classList.contains('fullscreen')) {
+                    toggleFullscreen();
+                }
+            });
+
+            // File attachment button
+            attachBtn.addEventListener('click', showFileAttachModal);
+        }
+
+        // =========================================================================
+        // File Attachment Functions
+        // =========================================================================
+        function showFileAttachModal() {
+            if (files.length === 0) {
+                showToast('No files available. Upload files first.', 'info');
+                return;
+            }
+
+            const modal = document.createElement('div');
+            modal.className = 'file-attach-modal';
+            modal.id = 'fileAttachModal';
+
+            const selectedIds = new Set(attachedFiles.map(f => f.id));
+
+            modal.innerHTML = `
+                <div class="file-attach-modal-content">
+                    <h3>📎 Attach Files to Message</h3>
+                    <div class="file-attach-list">
+                        ${files.map(file => `
+                            <div class="file-attach-item ${selectedIds.has(file.id) ? 'selected' : ''}"
+                                 data-id="${escapeHtml(file.id)}" onclick="toggleFileSelection(this)">
+                                <div class="checkbox">${selectedIds.has(file.id) ? '✓' : ''}</div>
+                                <div class="file-icon">${getFileIcon(file.file_type)}</div>
+                                <div class="file-info">
+                                    <div class="file-name">${escapeHtml(file.original_filename)}</div>
+                                    <div class="file-meta">${escapeHtml(file.size_human)}</div>
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                    <div class="file-attach-actions">
+                        <button class="file-attach-cancel" onclick="closeFileAttachModal()">Cancel</button>
+                        <button class="file-attach-confirm" onclick="confirmFileAttachment()">Attach Selected</button>
+                    </div>
+                </div>
+            `;
+
+            document.body.appendChild(modal);
+
+            // Close on backdrop click
+            modal.addEventListener('click', (e) => {
+                if (e.target === modal) closeFileAttachModal();
+            });
+        }
+
+        function toggleFileSelection(element) {
+            element.classList.toggle('selected');
+            const checkbox = element.querySelector('.checkbox');
+            checkbox.textContent = element.classList.contains('selected') ? '✓' : '';
+        }
+
+        function closeFileAttachModal() {
+            const modal = document.getElementById('fileAttachModal');
+            if (modal) modal.remove();
+        }
+
+        function confirmFileAttachment() {
+            const modal = document.getElementById('fileAttachModal');
+            const selectedItems = modal.querySelectorAll('.file-attach-item.selected');
+
+            attachedFiles = [];
+            selectedItems.forEach(item => {
+                const fileId = item.dataset.id;
+                const file = files.find(f => f.id === fileId);
+                if (file) attachedFiles.push(file);
+            });
+
+            updateAttachedFilesBar();
+            closeFileAttachModal();
+
+            if (attachedFiles.length > 0) {
+                showToast(`${attachedFiles.length} file(s) attached`, 'success');
+            }
+        }
+
+        function updateAttachedFilesBar() {
+            if (attachedFiles.length === 0) {
+                attachedFilesBar.style.display = 'none';
+                attachBtn.classList.remove('has-files');
+                return;
+            }
+
+            attachedFilesBar.style.display = 'flex';
+            attachBtn.classList.add('has-files');
+
+            attachedFilesList.innerHTML = attachedFiles.map(file => `
+                <div class="attached-file-chip" data-id="${escapeHtml(file.id)}">
+                    <span title="${escapeHtml(file.original_filename)}">${escapeHtml(file.original_filename)}</span>
+                    <button class="attached-file-remove" onclick="removeAttachedFile('${escapeHtml(file.id)}')" title="Remove">×</button>
+                </div>
+            `).join('');
+        }
+
+        function removeAttachedFile(fileId) {
+            attachedFiles = attachedFiles.filter(f => f.id !== fileId);
+            updateAttachedFilesBar();
+        }
+
+        function clearAttachedFiles() {
+            attachedFiles = [];
+            updateAttachedFilesBar();
+        }
+
+        // Quick-attach the currently viewed file to chat
+        function attachViewedFile() {
+            if (!viewerState.fileId) {
+                showToast('No file is currently being viewed', 'error');
+                return;
+            }
+
+            const file = files.find(f => f.id === viewerState.fileId);
+            if (!file) {
+                showToast('File not found', 'error');
+                return;
+            }
+
+            // Check if already attached
+            if (attachedFiles.some(f => f.id === file.id)) {
+                showToast('File is already attached', 'info');
+                return;
+            }
+
+            attachedFiles.push(file);
+            updateAttachedFilesBar();
+            showToast(`Attached: ${file.original_filename}`, 'success');
+        }
+
+        // =========================================================================
+        // Toast Notifications
+        // =========================================================================
+        function showToast(message, type = 'info') {
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            const span = document.createElement('span');
+            span.textContent = message;  // Use textContent to prevent XSS
+            toast.appendChild(span);
+            document.getElementById('toastContainer').appendChild(toast);
+            setTimeout(() => toast.remove(), 4000);
+        }
+
+        // HTML escape function for safe rendering
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // =========================================================================
+        // Section Toggle
+        // =========================================================================
+        function toggleSection(header) {
+            const section = header.parentElement;
+            section.classList.toggle('collapsed');
+            const arrow = header.querySelector('span:last-child');
+            arrow.textContent = section.classList.contains('collapsed') ? '▶' : '▼';
+        }
+
+        // =========================================================================
+        // Health Check
+        // =========================================================================
+        async function checkHealth() {
+            try {
+                const response = await fetch('/health');
+                const data = await response.json();
+
+                if (data.status === 'healthy') {
+                    statusDot.style.background = '#10b981';
+                    statusText.textContent = 'Connected';
+                }
+            } catch (error) {
+                statusDot.style.background = '#ef4444';
+                statusText.textContent = 'Disconnected';
+            }
+        }
+
+        // =========================================================================
+        // Load Tools
+        // =========================================================================
+        async function loadTools() {
+            try {
+                const response = await fetch('/tools', {
+                    headers: { 'X-API-Key': apiKeyInput.value }
+                });
+
+                if (!response.ok) throw new Error('Failed to load tools');
+
+                const tools = await response.json();
+                toolCount.textContent = tools.length;
+
+                toolsList.innerHTML = tools.map(tool => `
+                    <div class="tool-item">
+                        <div class="tool-name">${tool.name}</div>
+                        <div class="tool-type">${tool.tool_type}</div>
+                    </div>
+                `).join('');
+            } catch (error) {
+                toolsList.innerHTML = '<div class="tool-item">Failed to load tools</div>';
+            }
+        }
+
+        // =========================================================================
+        // File Management
+        // =========================================================================
+        async function loadFiles() {
+            try {
+                const response = await fetch('/files', {
+                    headers: { 'X-API-Key': apiKeyInput.value }
+                });
+
+                if (!response.ok) throw new Error('Failed to load files');
+
+                const data = await response.json();
+                files = data.files;
+                fileCountSpan.textContent = files.length;
+                renderFileList();
+            } catch (error) {
+                console.error('Failed to load files:', error);
+            }
+        }
+
+        function renderFileList() {
+            if (files.length === 0) {
+                fileList.innerHTML = '<div class="empty-state">No files uploaded</div>';
+                return;
+            }
+
+            fileList.innerHTML = files.map(file => `
+                <div class="file-item ${currentFile && currentFile.id === file.id ? 'selected' : ''}"
+                     onclick="selectFile('${escapeHtml(file.id)}')" data-id="${escapeHtml(file.id)}">
+                    <div class="file-icon">${getFileIcon(file.file_type)}</div>
+                    <div class="file-info">
+                        <div class="file-name" title="${escapeHtml(file.original_filename)}">${escapeHtml(file.original_filename)}</div>
+                        <div class="file-meta">${escapeHtml(file.size_human)} • ${formatDate(file.uploaded_at)}</div>
+                    </div>
+                    <div class="file-actions">
+                        <button class="file-action-btn" onclick="event.stopPropagation(); downloadFile('${escapeHtml(file.id)}')" title="Download">⬇</button>
+                        <button class="file-action-btn delete" onclick="event.stopPropagation(); deleteFile('${escapeHtml(file.id)}')" title="Delete">×</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function getFileIcon(fileType) {
+            if (fileType === '.nii' || fileType === '.nii.gz') return '🧠';
+            if (fileType === '.dcm' || fileType === '.dicom') return '🩻';
+            if (['.png', '.jpg', '.jpeg'].includes(fileType)) return '🖼️';
+            if (fileType === '.json') return '📋';
+            if (fileType === '.csv') return '📊';
+            return '📄';
+        }
+
+        function formatDate(isoString) {
+            const date = new Date(isoString);
+            return date.toLocaleDateString() + ' ' + date.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+        }
+
+        function handleFileSelect(e) {
+            if (e.target.files.length > 0) {
+                handleFileUpload(e.target.files[0]);
+            }
+        }
+
+        async function handleFileUpload(file) {
+            const formData = new FormData();
+            formData.append('file', file);
+
+            uploadProgress.classList.add('active');
+            progressFill.style.width = '0%';
+
+            try {
+                // Simulate progress (real progress requires XHR)
+                let progress = 0;
+                const progressInterval = setInterval(() => {
+                    progress = Math.min(progress + 10, 90);
+                    progressFill.style.width = progress + '%';
+                }, 100);
+
+                const response = await fetch('/files/upload', {
+                    method: 'POST',
+                    headers: { 'X-API-Key': apiKeyInput.value },
+                    body: formData
+                });
+
+                clearInterval(progressInterval);
+                progressFill.style.width = '100%';
+
+                const data = await response.json();
+
+                if (data.success) {
+                    showToast(`File uploaded: ${file.name}`, 'success');
+                    await loadFiles();
+
+                    // Auto-select and view if it's a viewable file
+                    const viewableTypes = ['.nii', '.nii.gz', '.dcm', '.dicom', '.png', '.jpg', '.jpeg'];
+                    if (data.file && viewableTypes.includes(data.file.file_type)) {
+                        selectFile(data.file.id);
+                    }
+                } else {
+                    showToast(`Upload failed: ${data.error}`, 'error');
+                }
+            } catch (error) {
+                showToast(`Upload failed: ${error.message}`, 'error');
+            } finally {
+                setTimeout(() => {
+                    uploadProgress.classList.remove('active');
+                    progressFill.style.width = '0%';
+                }, 500);
+                fileInput.value = '';
+            }
+        }
+
+        async function selectFile(fileId) {
+            const file = files.find(f => f.id === fileId);
+            if (!file) return;
+
+            currentFile = file;
+            renderFileList();
+
+            // Load into viewer based on file type
+            if (file.file_type === '.nii' || file.file_type === '.nii.gz') {
+                await loadNiftiIntoViewer(file);
+            } else if (file.file_type === '.dcm' || file.file_type === '.dicom') {
+                await loadDicomIntoViewer(file);
+            } else if (['.png', '.jpg', '.jpeg'].includes(file.file_type)) {
+                await loadImageIntoViewer(file);
+            }
+        }
+
+        // Load NIfTI volumetric file into viewer
+        async function loadNiftiIntoViewer(file) {
+            // Clear cache when loading a new file (with proper cleanup)
+            viewerState.sliceCache.forEach(img => cleanupCachedImage(img));
+            viewerState.sliceCache.clear();
+
+            // Reset toolbar visibility for volumetric data
+            resetToolbarVisibility();
+
+            viewerState.fileId = file.id;
+            viewerState.viewerType = 'volumetric';
+            viewerFileName.textContent = file.original_filename;
+
+            // Get dimensions from metadata
+            if (file.metadata && file.metadata.dimensions) {
+                viewerState.dimensions = file.metadata.dimensions;
+                viewerState.maxSlices = {
+                    sagittal: file.metadata.dimensions[0] || 100,
+                    coronal: file.metadata.dimensions[1] || 100,
+                    axial: file.metadata.dimensions[2] || 100
+                };
+            } else {
+                viewerState.maxSlices = { axial: 100, coronal: 100, sagittal: 100 };
+            }
+
+            // Reset view state
+            viewerState.zoom = 1;
+            viewerState.panX = 0;
+            viewerState.panY = 0;
+
+            updateSliceSliderMax();
+            viewerState.sliceIndex = Math.floor(viewerState.maxSlices[viewerState.axis] / 2);
+            sliceSlider.value = viewerState.sliceIndex;
+            sliceValue.textContent = viewerState.sliceIndex;
+
+            // Show viewer elements
+            viewerPlaceholder.style.display = 'none';
+            viewerCanvas.style.display = 'block';
+            viewerToolbar.style.display = 'flex';
+            viewerInfo.style.display = 'block';
+
+            // Show quick-attach button for the viewer
+            document.getElementById('attachViewedFileBtn').style.display = 'block';
+
+            await updateViewer();
+        }
+
+        // Load DICOM file into viewer (MRI, ECHO, X-ray)
+        async function loadDicomIntoViewer(file) {
+            // Clear cache when loading a new file
+            viewerState.sliceCache.forEach(img => cleanupCachedImage(img));
+            viewerState.sliceCache.clear();
+
+            // Reset toolbar first
+            resetToolbarVisibility();
+
+            viewerState.fileId = file.id;
+            viewerState.viewerType = 'dicom';
+            viewerFileName.textContent = file.original_filename;
+
+            // Get metadata
+            const metadata = file.metadata || {};
+            viewerState.numFrames = metadata.num_frames || 1;
+            viewerState.frameIndex = 0;
+            viewerState.sliceIndex = 0; // Sync with slider
+            viewerState.dimensions = metadata.dimensions || [512, 512];
+
+            // Use DICOM window settings if available (check for undefined, not falsy)
+            if (metadata.window_center !== undefined) viewerState.windowCenter = metadata.window_center;
+            if (metadata.window_width !== undefined) viewerState.windowWidth = metadata.window_width;
+            windowCenterSlider.value = viewerState.windowCenter;
+            windowCenterValue.textContent = Math.round(viewerState.windowCenter);
+            windowWidthSlider.value = viewerState.windowWidth;
+            windowWidthValue.textContent = Math.round(viewerState.windowWidth);
+
+            // Reset view state
+            viewerState.zoom = 1;
+            viewerState.panX = 0;
+            viewerState.panY = 0;
+
+            // Configure toolbar for DICOM
+            const toolbarRows = viewerToolbar.querySelectorAll('.toolbar-row');
+            // toolbarRows[0] = Axis, [1] = Slice, [2] = W/C, [3] = W/W, [4] = Preset
+
+            // Hide axis row (not applicable for DICOM)
+            toolbarRows[0].style.display = 'none';
+
+            if (viewerState.numFrames > 1) {
+                // Multi-frame DICOM (like ECHO) - show frame slider
+                toolbarRows[1].style.display = 'flex';
+                toolbarRows[1].querySelector('.toolbar-label').textContent = 'Frame';
+                sliceSlider.max = viewerState.numFrames - 1;
+                sliceSlider.value = 0;
+                sliceValue.textContent = '0';
+            } else {
+                // Single frame DICOM - hide slice/frame controls
+                toolbarRows[1].style.display = 'none';
+            }
+
+            // Show viewer elements
+            viewerPlaceholder.style.display = 'none';
+            viewerCanvas.style.display = 'block';
+            viewerToolbar.style.display = 'flex';
+            viewerInfo.style.display = 'block';
+
+            // Show quick-attach button
+            document.getElementById('attachViewedFileBtn').style.display = 'block';
+
+            await updateViewer();
+        }
+
+        // Load regular image file into viewer (PNG, JPG, JPEG)
+        async function loadImageIntoViewer(file) {
+            // Clear cache
+            viewerState.sliceCache.forEach(img => cleanupCachedImage(img));
+            viewerState.sliceCache.clear();
+
+            // Reset toolbar first
+            resetToolbarVisibility();
+
+            viewerState.fileId = file.id;
+            viewerState.viewerType = 'image';
+            viewerFileName.textContent = file.original_filename;
+
+            // Get dimensions from metadata
+            const metadata = file.metadata || {};
+            viewerState.dimensions = metadata.dimensions || [800, 600];
+
+            // Reset view state
+            viewerState.zoom = 1;
+            viewerState.panX = 0;
+            viewerState.panY = 0;
+
+            // Hide all medical imaging controls for regular images
+            const toolbarRows = viewerToolbar.querySelectorAll('.toolbar-row');
+            // toolbarRows[0] = Axis, [1] = Slice, [2] = W/C, [3] = W/W, [4] = Preset
+            // Hide all rows - images only need zoom/pan (which are handled by mouse)
+            for (let i = 0; i < toolbarRows.length; i++) {
+                toolbarRows[i].style.display = 'none';
+            }
+
+            // Show viewer elements (toolbar visible but empty - provides consistent layout)
+            viewerPlaceholder.style.display = 'none';
+            viewerCanvas.style.display = 'block';
+            viewerToolbar.style.display = 'none'; // Hide toolbar entirely for images
+            viewerInfo.style.display = 'block';
+
+            // Show quick-attach button
+            document.getElementById('attachViewedFileBtn').style.display = 'block';
+
+            await updateViewer();
+        }
+
+        // Reset toolbar visibility (called when switching file types)
+        function resetToolbarVisibility() {
+            // Show toolbar
+            viewerToolbar.style.display = 'flex';
+
+            // Reset all toolbar rows to visible
+            const toolbarRows = viewerToolbar.querySelectorAll('.toolbar-row');
+            // toolbarRows[0] = Axis, [1] = Slice, [2] = W/C, [3] = W/W, [4] = Preset
+            toolbarRows.forEach(row => row.style.display = 'flex');
+
+            // Reset slice label (in case it was changed to "Frame" for DICOM)
+            if (toolbarRows[1]) {
+                const sliceLabel = toolbarRows[1].querySelector('.toolbar-label');
+                if (sliceLabel) sliceLabel.textContent = 'Slice';
+            }
+
+            // Reset axis to axial and update button state
+            viewerState.axis = 'axial';
+            document.querySelectorAll('.axis-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.axis === 'axial');
+            });
+        }
+
+        function updateSliceSliderMax() {
+            const max = viewerState.maxSlices[viewerState.axis] - 1;
+            sliceSlider.max = max;
+            if (viewerState.sliceIndex > max) {
+                viewerState.sliceIndex = Math.floor(max / 2);
+                sliceSlider.value = viewerState.sliceIndex;
+                sliceValue.textContent = viewerState.sliceIndex;
+            }
+        }
+
+        // Debounce timer for viewer updates
+        let updateViewerTimer = null;
+
+        async function updateViewer() {
+            if (!viewerState.fileId) return;
+
+            // Debounce rapid updates (30ms for smoother experience)
+            if (updateViewerTimer) {
+                clearTimeout(updateViewerTimer);
+            }
+
+            updateViewerTimer = setTimeout(async () => {
+                await _doUpdateViewer();
+                // Preload adjacent slices for smoother navigation
+                preloadAdjacentSlices();
+            }, 30);
+        }
+
+        // Get cache key for a specific slice configuration
+        function getSliceCacheKey(axis, index, wc, ww) {
+            return `${viewerState.fileId}_${axis}_${index}_${wc}_${ww}`;
+        }
+
+        // Preload slices/frames around current position
+        function preloadAdjacentSlices() {
+            const { viewerType, axis, sliceIndex, windowCenter, windowWidth, maxSlices, numFrames, preloadRadius } = viewerState;
+
+            // Only preload for volumetric and multi-frame DICOM
+            if (viewerType === 'image') return;
+
+            let max;
+            if (viewerType === 'volumetric') {
+                max = maxSlices[axis] || 1;
+            } else if (viewerType === 'dicom' && numFrames > 1) {
+                max = numFrames;
+            } else {
+                return; // Single-frame DICOM, nothing to preload
+            }
+
+            for (let offset = -preloadRadius; offset <= preloadRadius; offset++) {
+                if (offset === 0) continue; // Skip current slice/frame
+                const idx = sliceIndex + offset;
+                if (idx < 0 || idx >= max) continue;
+
+                let cacheKey;
+                let fetchPromise;
+
+                if (viewerType === 'volumetric') {
+                    cacheKey = getSliceCacheKey(axis, idx, windowCenter, windowWidth);
+                    if (viewerState.sliceCache.has(cacheKey)) continue;
+                    fetchPromise = fetchSlice(axis, idx, windowCenter, windowWidth);
+                } else if (viewerType === 'dicom') {
+                    cacheKey = `${viewerState.fileId}_dicom_${idx}_${windowCenter}_${windowWidth}`;
+                    if (viewerState.sliceCache.has(cacheKey)) continue;
+                    fetchPromise = fetchDicomFrame(idx, windowCenter, windowWidth);
+                }
+
+                // Preload in background
+                if (fetchPromise) {
+                    fetchPromise.then(img => {
+                        if (img) {
+                            viewerState.sliceCache.set(cacheKey, img);
+                            // Limit cache size to prevent memory issues
+                            if (viewerState.sliceCache.size > 50) {
+                                const firstKey = viewerState.sliceCache.keys().next().value;
+                                const oldImg = viewerState.sliceCache.get(firstKey);
+                                cleanupCachedImage(oldImg); // Clean up blob URL
+                                viewerState.sliceCache.delete(firstKey);
+                            }
+                        }
+                    }).catch(() => {}); // Ignore preload errors
+                }
+            }
+        }
+
+        // Fetch a slice and return as Image
+        async function fetchSlice(axis, index, wc, ww) {
+            const url = `/files/${viewerState.fileId}/slice/${axis}/${index}?window_center=${wc}&window_width=${ww}`;
+            const response = await fetch(url, {
+                headers: { 'X-API-Key': apiKeyInput.value }
+            });
+            if (!response.ok) return null;
+
+            const blob = await response.blob();
+            return new Promise((resolve) => {
+                const img = new Image();
+                const blobUrl = URL.createObjectURL(blob);
+                img.onload = () => {
+                    // Store blob URL on image for later cleanup
+                    img._blobUrl = blobUrl;
+                    resolve(img);
+                };
+                img.onerror = () => {
+                    URL.revokeObjectURL(blobUrl);
+                    resolve(null);
+                };
+                img.src = blobUrl;
+            });
+        }
+
+        // Clean up blob URLs when removing from cache
+        function cleanupCachedImage(img) {
+            if (img && img._blobUrl) {
+                URL.revokeObjectURL(img._blobUrl);
+            }
+        }
+
+        async function _doUpdateViewer() {
+            if (!viewerState.fileId) return;
+
+            // Track this request to handle race conditions
+            const requestId = ++viewerState.updateRequestId;
+            const { viewerType, axis, sliceIndex, frameIndex, windowCenter, windowWidth } = viewerState;
+
+            try {
+                let img;
+                let cacheKey;
+
+                // Determine fetch method based on viewer type
+                if (viewerType === 'volumetric') {
+                    cacheKey = getSliceCacheKey(axis, sliceIndex, windowCenter, windowWidth);
+
+                    if (viewerState.sliceCache.has(cacheKey)) {
+                        img = viewerState.sliceCache.get(cacheKey);
+                    } else {
+                        viewerLoading.style.display = 'block';
+                        img = await fetchSlice(axis, sliceIndex, windowCenter, windowWidth);
+                        viewerLoading.style.display = 'none';
+                        if (!img) throw new Error('Failed to load slice');
+                        viewerState.sliceCache.set(cacheKey, img);
+                    }
+                } else if (viewerType === 'dicom') {
+                    // Use frameIndex for multi-frame DICOM (controlled by slice slider)
+                    const frameIdx = viewerState.numFrames > 1 ? sliceIndex : 0;
+                    cacheKey = `${viewerState.fileId}_dicom_${frameIdx}_${windowCenter}_${windowWidth}`;
+
+                    if (viewerState.sliceCache.has(cacheKey)) {
+                        img = viewerState.sliceCache.get(cacheKey);
+                    } else {
+                        viewerLoading.style.display = 'block';
+                        img = await fetchDicomFrame(frameIdx, windowCenter, windowWidth);
+                        viewerLoading.style.display = 'none';
+                        if (!img) throw new Error('Failed to load DICOM frame');
+                        viewerState.sliceCache.set(cacheKey, img);
+                    }
+                } else if (viewerType === 'image') {
+                    cacheKey = `${viewerState.fileId}_image`;
+
+                    if (viewerState.sliceCache.has(cacheKey)) {
+                        img = viewerState.sliceCache.get(cacheKey);
+                    } else {
+                        viewerLoading.style.display = 'block';
+                        img = await fetchImage();
+                        viewerLoading.style.display = 'none';
+                        if (!img) throw new Error('Failed to load image');
+                        viewerState.sliceCache.set(cacheKey, img);
+                    }
+                }
+
+                // Check if this request is still the latest
+                if (requestId !== viewerState.updateRequestId) {
+                    return;
+                }
+
+                if (img) renderSlice(img);
+            } catch (error) {
+                viewerLoading.style.display = 'none';
+                console.error('Failed to update viewer:', error);
+            }
+        }
+
+        // Fetch a DICOM frame
+        async function fetchDicomFrame(frameIndex, wc, ww) {
+            const url = `/files/${viewerState.fileId}/dicom/frame/${frameIndex}?window_center=${wc}&window_width=${ww}`;
+            const response = await fetch(url, {
+                headers: { 'X-API-Key': apiKeyInput.value }
+            });
+            if (!response.ok) return null;
+
+            const blob = await response.blob();
+            return new Promise((resolve) => {
+                const img = new Image();
+                const blobUrl = URL.createObjectURL(blob);
+                img.onload = () => {
+                    img._blobUrl = blobUrl;
+                    resolve(img);
+                };
+                img.onerror = () => {
+                    URL.revokeObjectURL(blobUrl);
+                    resolve(null);
+                };
+                img.src = blobUrl;
+            });
+        }
+
+        // Fetch a regular image
+        async function fetchImage() {
+            const url = `/files/${viewerState.fileId}/image`;
+            const response = await fetch(url, {
+                headers: { 'X-API-Key': apiKeyInput.value }
+            });
+            if (!response.ok) return null;
+
+            const blob = await response.blob();
+            return new Promise((resolve) => {
+                const img = new Image();
+                const blobUrl = URL.createObjectURL(blob);
+                img.onload = () => {
+                    img._blobUrl = blobUrl;
+                    resolve(img);
+                };
+                img.onerror = () => {
+                    URL.revokeObjectURL(blobUrl);
+                    resolve(null);
+                };
+                img.src = blobUrl;
+            });
+        }
+
+        function renderSlice(img) {
+            const ctx = viewerCanvas.getContext('2d');
+            if (!ctx) return;
+
+            // Get container dimensions
+            const container = viewerContainer;
+            const containerWidth = container.clientWidth;
+            const containerHeight = container.clientHeight;
+
+            // Use devicePixelRatio for high-DPI displays (fixes blurry rendering)
+            const dpr = window.devicePixelRatio || 1;
+
+            // Set actual canvas size (in pixels) for high-DPI
+            viewerCanvas.width = containerWidth * dpr;
+            viewerCanvas.height = containerHeight * dpr;
+
+            // Set display size (CSS pixels)
+            viewerCanvas.style.width = containerWidth + 'px';
+            viewerCanvas.style.height = containerHeight + 'px';
+
+            // Scale context for high-DPI
+            ctx.scale(dpr, dpr);
+
+            // Clear canvas
+            ctx.fillStyle = '#000';
+            ctx.fillRect(0, 0, containerWidth, containerHeight);
+
+            // Calculate scaled dimensions (use CSS pixel dimensions)
+            const scale = Math.min(containerWidth / img.width, containerHeight / img.height) * viewerState.zoom;
+            const scaledWidth = img.width * scale;
+            const scaledHeight = img.height * scale;
+
+            // Center the image with pan offset
+            const x = (containerWidth - scaledWidth) / 2 + viewerState.panX;
+            const y = (containerHeight - scaledHeight) / 2 + viewerState.panY;
+
+            // Draw image with pixelated rendering for medical images
+            ctx.imageSmoothingEnabled = false;
+            ctx.drawImage(img, x, y, scaledWidth, scaledHeight);
+
+            // Reset scale for next render
+            ctx.setTransform(1, 0, 0, 1, 0, 0);
+
+            // Update viewer info
+            updateViewerInfo();
+        }
+
+        function updateViewerInfo() {
+            const dims = viewerState.dimensions || [0, 0, 0];
+            // Safely access dimensions with fallback to 0
+            const dimX = dims[0] || 0;
+            const dimY = dims[1] || 0;
+            const dimZ = dims[2] || 0;
+            const maxSlice = viewerState.maxSlices[viewerState.axis] || 1;
+
+            viewerInfo.innerHTML = `
+                ${viewerState.axis.toUpperCase()} ${viewerState.sliceIndex + 1}/${maxSlice}<br>
+                Dim: ${dimX}×${dimY}×${dimZ}<br>
+                W/C: ${viewerState.windowCenter} W/W: ${viewerState.windowWidth}<br>
+                Zoom: ${(viewerState.zoom * 100).toFixed(0)}%
+            `;
+        }
+
+        function navigateSlice(delta) {
+            const newIndex = viewerState.sliceIndex + delta;
+            if (newIndex >= 0 && newIndex < viewerState.maxSlices[viewerState.axis]) {
+                viewerState.sliceIndex = newIndex;
+                sliceSlider.value = newIndex;
+                sliceValue.textContent = newIndex;
+                updateViewer();
+            }
+        }
+
+        function zoomViewer(factor) {
+            viewerState.zoom = Math.max(0.1, Math.min(10, viewerState.zoom * factor));
+            updateViewer();
+        }
+
+        function resetView() {
+            viewerState.zoom = 1;
+            viewerState.panX = 0;
+            viewerState.panY = 0;
+            updateViewer();
+        }
+
+        function toggleFullscreen() {
+            viewerPanel.classList.toggle('fullscreen');
+            const btn = document.getElementById('fullscreenBtn');
+            // Use different icons: ⛶ for expand, ⛶ with different meaning or ✕ for collapse
+            btn.textContent = viewerPanel.classList.contains('fullscreen') ? '✕' : '⛶';
+            btn.title = viewerPanel.classList.contains('fullscreen') ? 'Exit Fullscreen' : 'Toggle Fullscreen';
+            setTimeout(() => updateViewer(), 100);
+        }
+
+        // Pan functionality
+        function startDrag(e) {
+            viewerState.isDragging = true;
+            viewerState.lastX = e.clientX;
+            viewerState.lastY = e.clientY;
+            viewerCanvas.style.cursor = 'grabbing';
+        }
+
+        function drag(e) {
+            if (!viewerState.isDragging) return;
+
+            const dx = e.clientX - viewerState.lastX;
+            const dy = e.clientY - viewerState.lastY;
+
+            viewerState.panX += dx;
+            viewerState.panY += dy;
+
+            viewerState.lastX = e.clientX;
+            viewerState.lastY = e.clientY;
+
+            updateViewer();
+        }
+
+        function endDrag() {
+            viewerState.isDragging = false;
+            viewerCanvas.style.cursor = 'grab';
+        }
+
+        function handleWheel(e) {
+            e.preventDefault();
+
+            if (e.ctrlKey || e.metaKey) {
+                // Zoom with Ctrl+wheel
+                const factor = e.deltaY > 0 ? 0.9 : 1.1;
+                zoomViewer(factor);
+            } else {
+                // Navigate slices with wheel
+                navigateSlice(e.deltaY > 0 ? -1 : 1);
+            }
+        }
+
+        async function downloadFile(fileId) {
+            try {
+                const response = await fetch(`/files/${fileId}`, {
+                    headers: { 'X-API-Key': apiKeyInput.value }
+                });
+
+                if (!response.ok) throw new Error('Download failed');
+
+                const blob = await response.blob();
+                const file = files.find(f => f.id === fileId);
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = file ? file.original_filename : 'download';
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+
+                showToast('File downloaded', 'success');
+            } catch (error) {
+                showToast(`Download failed: ${error.message}`, 'error');
+            }
+        }
+
+        async function deleteFile(fileId) {
+            if (!confirm('Are you sure you want to delete this file?')) return;
+
+            try {
+                const response = await fetch(`/files/${fileId}`, {
+                    method: 'DELETE',
+                    headers: { 'X-API-Key': apiKeyInput.value }
+                });
+
+                if (!response.ok) throw new Error('Delete failed');
+
+                showToast('File deleted', 'success');
+
+                // Clear viewer if this file was displayed
+                if (viewerState.fileId === fileId) {
+                    viewerState.fileId = null;
+                    viewerFileName.textContent = 'CT Viewer';
+                    viewerPlaceholder.style.display = 'flex';
+                    viewerCanvas.style.display = 'none';
+                    viewerToolbar.style.display = 'none';
+                    viewerInfo.style.display = 'none';
+                    // Hide the quick-attach button
+                    document.getElementById('attachViewedFileBtn').style.display = 'none';
+                    // Clear slice cache
+                    viewerState.sliceCache.forEach(img => cleanupCachedImage(img));
+                    viewerState.sliceCache.clear();
+                }
+
+                if (currentFile && currentFile.id === fileId) {
+                    currentFile = null;
+                }
+
+                // Remove from attachments if attached
+                if (attachedFiles.some(f => f.id === fileId)) {
+                    attachedFiles = attachedFiles.filter(f => f.id !== fileId);
+                    updateAttachedFilesBar();
+                }
+
+                await loadFiles();
+            } catch (error) {
+                showToast(`Delete failed: ${error.message}`, 'error');
+            }
+        }
+
+        // =========================================================================
+        // Tool Executions Functions
+        // =========================================================================
+        function addToolExecution(toolResults, messagePreview = '') {
+            if (!toolResults || toolResults.length === 0) return;
+
+            const execution = {
+                id: Date.now(),
+                timestamp: new Date(),
+                messagePreview: messagePreview.substring(0, 50) + (messagePreview.length > 50 ? '...' : ''),
+                tools: toolResults
+            };
+
+            toolExecutions.unshift(execution); // Add to beginning
+            updateToolExecutionsPanel();
+        }
+
+        function updateToolExecutionsPanel() {
+            const totalTools = toolExecutions.reduce((sum, exec) => sum + exec.tools.length, 0);
+            toolExecCount.textContent = totalTools;
+
+            if (toolExecutions.length === 0) {
+                toolExecutionsList.innerHTML = '<div class="tool-executions-empty">No tools executed yet</div>';
+                return;
+            }
+
+            toolExecutionsList.innerHTML = toolExecutions.map((exec, groupIdx) => {
+                const time = exec.timestamp.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+                const successCount = exec.tools.filter(t => t.ok).length;
+                const totalCount = exec.tools.length;
+
+                return `
+                    <div class="tool-execution-group ${groupIdx > 0 ? 'collapsed' : ''}" data-group="${exec.id}">
+                        <div class="tool-execution-group-header" onclick="toggleToolGroup(this)">
+                            <div>
+                                <span>${time}</span>
+                                <span class="tool-exec-badge">${totalCount} tool${totalCount > 1 ? 's' : ''}</span>
+                            </div>
+                            <span style="font-size: 0.65rem; color: ${successCount === totalCount ? 'var(--success)' : 'var(--warning)'}">
+                                ${successCount}/${totalCount} OK
+                            </span>
+                        </div>
+                        <div class="tool-execution-group-content">
+                            ${exec.tools.map((tool, idx) => `
+                                <div class="tool-exec-item" data-tool="${idx}">
+                                    <div class="tool-exec-header" onclick="toggleToolExec(this)">
+                                        <div class="tool-exec-name">
+                                            <span class="tool-exec-icon">${getToolIcon(tool.tool_name)}</span>
+                                            <span>${escapeHtml(tool.tool_name)}</span>
+                                        </div>
+                                        <div class="tool-exec-status ${tool.ok ? 'success' : 'error'}">
+                                            ${tool.ok ? '✓' : '✗'} ${tool.latency_ms || 0}ms
+                                        </div>
+                                    </div>
+                                    <div class="tool-exec-body">
+                                        <div class="tool-exec-output">${escapeHtml(JSON.stringify(tool.data || tool.error, null, 2))}</div>
+                                    </div>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function getToolIcon(toolName) {
+            const icons = {
+                'duckduckgo_search': '🔍',
+                'wikipedia': '📚',
+                'pubmed_search': '🔬',
+                'arxiv_search': '📄',
+                'cvd_risk_agent': '❤️',
+                'lab_3d_model': '🩻',
+                'genetic_risk_model': '🧬',
+                'drug_info_lookup': '💊',
+                'clinical_calculator': '🧮',
+                'icd10_lookup': '📋',
+                'llm_judge_model': '⚖️',
+                'python_repl': '🐍',
+                'datetime_tool': '📅'
+            };
+            return icons[toolName] || '🔧';
+        }
+
+        function toggleToolGroup(header) {
+            const group = header.parentElement;
+            group.classList.toggle('collapsed');
+        }
+
+        function toggleToolExec(header) {
+            const item = header.parentElement;
+            item.classList.toggle('expanded');
+        }
+
+        function clearToolExecutions() {
+            toolExecutions = [];
+            updateToolExecutionsPanel();
+        }
+
+        // =========================================================================
+        // Execution Details Functions
+        // =========================================================================
+
+        function toggleDetailGroup(header) {
+            const group = header.parentElement;
+            group.classList.toggle('collapsed');
+        }
+
+        function updateKGDetails(kgContext) {
+            const kgContent = document.getElementById('kgContent');
+            const kgBadge = document.getElementById('kgBadge');
+            const kgGroup = document.getElementById('kgDetailGroup');
+
+            if (!kgContext || (!kgContext.matched_entities?.length && !kgContext.knowledge_triples?.length)) {
+                kgContent.innerHTML = '<div class="detail-empty">No KG data available</div>';
+                kgBadge.textContent = '0';
+                kgBadge.classList.add('empty');
+                return;
+            }
+
+            let html = '';
+
+            // Show matched entities
+            if (kgContext.matched_entities?.length > 0) {
+                html += '<div class="kg-entities"><strong>Matched Entities:</strong><br>';
+                kgContext.matched_entities.forEach(entity => {
+                    html += `<span class="kg-entity-tag">${escapeHtml(entity)}</span>`;
+                });
+                html += '</div>';
+            }
+
+            // Show knowledge triples
+            if (kgContext.knowledge_triples?.length > 0) {
+                html += '<div class="kg-triples"><strong>Knowledge Triples:</strong></div>';
+                kgContext.knowledge_triples.forEach(triple => {
+                    html += `
+                        <div class="kg-triple">
+                            <span class="kg-triple-head">${escapeHtml(triple.head)}</span>
+                            <span class="kg-triple-relation"> --[${escapeHtml(triple.relation)}]--> </span>
+                            <span class="kg-triple-tail">${escapeHtml(triple.tail)}</span>
+                        </div>
+                    `;
+                });
+            }
+
+            kgContent.innerHTML = html;
+            kgBadge.textContent = kgContext.knowledge_triples?.length || 0;
+            kgBadge.classList.remove('empty');
+            kgGroup.classList.remove('collapsed'); // Auto-expand if has data
+        }
+
+        function updateExpertDetails(expertOpinions) {
+            const expertContent = document.getElementById('expertContent');
+            const expertBadge = document.getElementById('expertBadge');
+            const expertGroup = document.getElementById('expertDetailGroup');
+
+            if (!expertOpinions || expertOpinions.length === 0) {
+                expertContent.innerHTML = '<div class="detail-empty">No expert opinions available</div>';
+                expertBadge.textContent = '0';
+                expertBadge.classList.add('empty');
+                return;
+            }
+
+            let html = '';
+            expertOpinions.forEach(opinion => {
+                const initials = opinion.expert_name?.split(' ').map(n => n[0]).join('').substring(0, 2) || '??';
+                html += `
+                    <div class="expert-opinion">
+                        <div class="expert-header">
+                            <div class="expert-avatar">${initials}</div>
+                            <div class="expert-info">
+                                <div class="expert-name">${escapeHtml(opinion.expert_name || 'Expert')}</div>
+                                <div class="expert-title">${escapeHtml(opinion.expert_title || '')} - ${escapeHtml(opinion.specialty || '')}</div>
+                            </div>
+                        </div>
+                        <div class="expert-response">${escapeHtml(opinion.response || '')}</div>
+                    </div>
+                `;
+            });
+
+            expertContent.innerHTML = html;
+            expertBadge.textContent = expertOpinions.length;
+            expertBadge.classList.remove('empty');
+            expertGroup.classList.remove('collapsed'); // Auto-expand if has data
+        }
+
+        function updateAgentDetails(fullResponse) {
+            const agentContent = document.getElementById('agentContent');
+            const agentGroup = document.getElementById('agentDetailGroup');
+
+            if (!fullResponse) {
+                agentContent.innerHTML = '<div class="detail-empty">No agent execution log available</div>';
+                return;
+            }
+
+            // Extract execution details from the response
+            const sections = extractExecutionSections(fullResponse);
+
+            if (!sections.hasDetails) {
+                agentContent.innerHTML = '<div class="detail-empty">No detailed execution log available</div>';
+                return;
+            }
+
+            let html = '<div class="agent-log">';
+
+            if (sections.researchPlan) {
+                html += `<div class="agent-log-section"><div class="agent-log-header">Research Plan:</div>${escapeHtml(sections.researchPlan)}</div>`;
+            }
+            if (sections.reflection) {
+                html += `<div class="agent-log-section"><div class="agent-log-header">Reflection:</div>${escapeHtml(sections.reflection)}</div>`;
+            }
+            if (sections.steps) {
+                html += `<div class="agent-log-section"><div class="agent-log-header">Execution Steps:</div>${escapeHtml(sections.steps)}</div>`;
+            }
+            if (sections.rawLog) {
+                html += `<div class="agent-log-section"><div class="agent-log-header">Full Log:</div>${escapeHtml(sections.rawLog)}</div>`;
+            }
+
+            html += '</div>';
+            agentContent.innerHTML = html;
+            agentGroup.classList.remove('collapsed'); // Auto-expand if has data
+        }
+
+        function extractExecutionSections(response) {
+            const result = {
+                hasDetails: false,
+                researchPlan: null,
+                reflection: null,
+                steps: null,
+                rawLog: null,
+                summary: response // Default to full response
+            };
+
+            // Patterns to detect detailed execution content
+            const detailPatterns = [
+                /\*\*Research Plan and Status\*\*/i,
+                /\*\*Reflection\*\*/i,
+                /\*\*Thought\*\*/i,
+                /\*\*Action\*\*/i,
+                /Step \d+:/i,
+                /\[Thought\]/i,
+                /\[Action\]/i
+            ];
+
+            // Check if response contains execution details
+            const hasExecutionDetails = detailPatterns.some(pattern => pattern.test(response));
+
+            if (hasExecutionDetails) {
+                result.hasDetails = true;
+
+                // Extract Research Plan and Status
+                const researchPlanMatch = response.match(/\*\*Research Plan and Status\*\*([\s\S]*?)(?=\*\*Reflection\*\*|\*\*Thought\*\*|$)/i);
+                if (researchPlanMatch) {
+                    result.researchPlan = researchPlanMatch[1].trim();
+                }
+
+                // Extract Reflection
+                const reflectionMatch = response.match(/\*\*Reflection\*\*([\s\S]*?)(?=\*\*Thought\*\*|\*\*Action\*\*|Step \d+:|$)/i);
+                if (reflectionMatch) {
+                    result.reflection = reflectionMatch[1].trim();
+                }
+
+                // Store raw log if it has complex structure
+                if (response.length > 500 && hasExecutionDetails) {
+                    result.rawLog = response;
+                }
+            }
+
+            return result;
+        }
+
+        function extractSummaryFromResponse(response) {
+            if (!response) return '';
+
+            // If response is short or doesn't have execution patterns, return as-is
+            if (response.length < 300) return response;
+
+            // Patterns that indicate detailed execution content to remove
+            const detailPatterns = [
+                /\*\*Research Plan and Status\*\*[\s\S]*?(?=\*\*[A-Z]|$)/gi,
+                /\*\*Reflection\*\*[\s\S]*?(?=\*\*[A-Z]|Step \d+:|$)/gi,
+            ];
+
+            // Check if this looks like a detailed execution response
+            const hasDetails = detailPatterns.some(p => p.test(response));
+
+            if (!hasDetails) {
+                return response;
+            }
+
+            // Try to extract just the final answer/summary
+            // Look for common summary patterns
+            let summary = response;
+
+            // Pattern 1: Final Answer section
+            const finalAnswerMatch = response.match(/(?:\*\*)?Final Answer(?:\*\*)?:?([\s\S]*?)$/i);
+            if (finalAnswerMatch) {
+                summary = finalAnswerMatch[1].trim();
+                if (summary.length > 100) return summary;
+            }
+
+            // Pattern 2: Summary or Conclusion section
+            const summaryMatch = response.match(/(?:\*\*)?(?:Summary|Conclusion|Recommendation)(?:\*\*)?:?([\s\S]*?)$/i);
+            if (summaryMatch) {
+                summary = summaryMatch[1].trim();
+                if (summary.length > 100) return summary;
+            }
+
+            // Pattern 3: Remove Research Plan and Reflection sections
+            summary = response;
+            summary = summary.replace(/\*\*Research Plan and Status\*\*[\s\S]*?(?=\n\n[^\*]|\n\*\*(?!Research|Reflection))/gi, '');
+            summary = summary.replace(/\*\*Reflection\*\*[\s\S]*?(?=\n\n[^\*]|\n\*\*(?!Research|Reflection))/gi, '');
+
+            // Clean up extra whitespace
+            summary = summary.replace(/\n{3,}/g, '\n\n').trim();
+
+            // If we still have a long response after cleanup, keep last meaningful portion
+            if (summary.length > 1500) {
+                // Try to find the last paragraph that starts with a summary indicator
+                const paragraphs = summary.split('\n\n');
+                const lastMeaningfulParagraphs = paragraphs.slice(-3).join('\n\n');
+                if (lastMeaningfulParagraphs.length > 200) {
+                    summary = lastMeaningfulParagraphs;
+                }
+            }
+
+            return summary || response;
+        }
+
+        function clearExecutionDetails() {
+            document.getElementById('kgContent').innerHTML = '<div class="detail-empty">No KG data available</div>';
+            document.getElementById('expertContent').innerHTML = '<div class="detail-empty">No expert opinions available</div>';
+            document.getElementById('agentContent').innerHTML = '<div class="detail-empty">No agent execution log available</div>';
+
+            document.getElementById('kgBadge').textContent = '0';
+            document.getElementById('kgBadge').classList.add('empty');
+            document.getElementById('expertBadge').textContent = '0';
+            document.getElementById('expertBadge').classList.add('empty');
+
+            // Collapse all detail groups
+            document.getElementById('kgDetailGroup').classList.add('collapsed');
+            document.getElementById('expertDetailGroup').classList.add('collapsed');
+            document.getElementById('agentDetailGroup').classList.add('collapsed');
+        }
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // =========================================================================
+        // Chat Functions
+        // =========================================================================
+        async function sendMessage() {
+            const message = chatInput.value.trim();
+            if (!message || isLoading) return;
+
+            const apiKey = apiKeyInput.value.trim();
+            if (!apiKey) {
+                showToast('Please enter an API key', 'error');
+                return;
+            }
+
+            // Clear welcome message
+            const welcome = chatMessages.querySelector('.welcome');
+            if (welcome) welcome.remove();
+
+            // Capture attached files before clearing and validate they still exist
+            const messageAttachedFiles = [];
+            for (const file of attachedFiles) {
+                if (files.some(f => f.id === file.id)) {
+                    messageAttachedFiles.push(file);
+                } else {
+                    showToast(`File "${file.original_filename}" no longer exists and was removed`, 'warning');
+                }
+            }
+            const attachedFileIds = messageAttachedFiles.map(f => f.id);
+
+            // Show user message with attached files indicator
+            let displayMessage = message;
+            if (messageAttachedFiles.length > 0) {
+                const fileNames = messageAttachedFiles.map(f => f.original_filename).join(', ');
+                displayMessage = `📎 [${fileNames}]\n\n${message}`;
+            }
+            addMessage('user', displayMessage);
+
+            chatInput.value = '';
+            chatInput.style.height = 'auto';
+            clearAttachedFiles(); // Clear attachments after sending
+
+            isLoading = true;
+            sendButton.disabled = true;
+            chatInput.disabled = true;
+            const loadingEl = addLoading();
+
+            try {
+                const response = await fetch('/chat', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-API-Key': apiKey
+                    },
+                    body: JSON.stringify({
+                        message: message,
+                        session_id: sessionId,
+                        user_id: getUserId(),
+                        user_role: 'physician',
+                        patient_context: {},
+                        attached_files: attachedFileIds
+                    })
+                });
+
+                if (!response.ok) {
+                    const error = await response.json();
+                    throw new Error(error.error || 'Request failed');
+                }
+
+                const data = await response.json();
+
+                const isNewSession = !sessionId || sessionId !== data.session_id;
+                sessionId = data.session_id;
+                sessionIdSpan.textContent = sessionId.substring(0, 8) + '...';
+
+                // Refresh history sessions list if this was a new session or to update message count
+                loadHistorySessions();
+
+                loadingEl.remove();
+
+                // Add tool results to sidebar panel (not in chat)
+                if (data.tool_results && data.tool_results.length > 0) {
+                    addToolExecution(data.tool_results, message);
+                }
+
+                // Update execution details panel
+                const fullResponse = data.response || data.clinical_summary || '';
+
+                // Update KG details
+                if (data.kg_context) {
+                    updateKGDetails(data.kg_context);
+                }
+
+                // Update expert panel details
+                if (data.expert_opinions) {
+                    updateExpertDetails(data.expert_opinions);
+                }
+
+                // Update agent execution details (stores full response for detailed view)
+                updateAgentDetails(fullResponse);
+
+                // Extract summary from response for chat display
+                const summaryResponse = extractSummaryFromResponse(fullResponse);
+                addMessage('assistant', summaryResponse);
+
+            } catch (error) {
+                loadingEl.remove();
+                addMessage('assistant', `Error: ${error.message}`);
+            } finally {
+                isLoading = false;
+                sendButton.disabled = false;
+                chatInput.disabled = false;
+                chatInput.focus();
+            }
+        }
+
+        function addMessage(role, content) {
+            const messageEl = document.createElement('div');
+            messageEl.className = `message ${role}`;
+
+            const header = role === 'user' ? 'You' : 'Assistant';
+            const time = new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+
+            // Add TTS button for assistant messages
+            const ttsButton = role === 'assistant'
+                ? `<button class="tts-btn" onclick="speakText(this)" title="Read aloud">🔊</button>`
+                : '';
+
+            messageEl.innerHTML = `
+                <div class="message-header">${header} • ${time}${ttsButton}</div>
+                <div class="message-content">${formatContent(content)}</div>
+            `;
+
+            // Store raw content for TTS
+            if (role === 'assistant') {
+                messageEl.dataset.rawContent = content;
+            }
+
+            chatMessages.appendChild(messageEl);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+
+            return messageEl;
+        }
+
+        function formatContent(content) {
+            if (!content) return '';
+
+            content = content.replace(/</g, '&lt;').replace(/>/g, '&gt;');
+            content = content.replace(/^### (.+)$/gm, '<h3>$1</h3>');
+            content = content.replace(/^## (.+)$/gm, '<h2>$1</h2>');
+            content = content.replace(/^# (.+)$/gm, '<h1>$1</h1>');
+            content = content.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+            content = content.replace(/\*(.+?)\*/g, '<em>$1</em>');
+            content = content.replace(/```(\w*)\n([\s\S]*?)```/g, '<pre><code>$2</code></pre>');
+            content = content.replace(/`(.+?)`/g, '<code>$1</code>');
+            content = content.replace(/^- (.+)$/gm, '<li>$1</li>');
+            content = content.replace(/(<li>.*<\/li>\n?)+/g, '<ul>$&</ul>');
+            content = content.replace(/\n/g, '<br>');
+
+            return content;
+        }
+
+        function addLoading() {
+            const loadingEl = document.createElement('div');
+            loadingEl.className = 'loading';
+            loadingEl.innerHTML = `
+                <div class="loading-spinner"></div>
+                <span>Processing your request...</span>
+            `;
+            chatMessages.appendChild(loadingEl);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+            return loadingEl;
+        }
+
+        function setExample(el) {
+            chatInput.value = el.textContent.trim();
+            chatInput.focus();
+        }
+
+        function clearChat() {
+            sessionId = null;
+            sessionIdSpan.textContent = 'New';
+            clearAttachedFiles(); // Also clear any attached files
+            clearToolExecutions(); // Clear tool executions from sidebar
+            clearExecutionDetails(); // Clear execution details panel
+            chatMessages.innerHTML = `
+                <div class="welcome">
+                    <h2>Welcome to CURA</h2>
+                    <p>Ask any clinical or medical question to get started.</p>
+                    <p style="font-size: 0.75rem; color: var(--gray-400);">Powered by CURA + LangChain + LangGraph</p>
+                </div>
+            `;
+        }
+
+        // =========================================================================
+        // History Sessions Functions
+        // =========================================================================
+        let historySessions = [];
+        const historySessionList = document.getElementById('historySessionList');
+        const sessionCountSpan = document.getElementById('sessionCount');
+
+        async function loadHistorySessions() {
+            try {
+                historySessionList.innerHTML = `
+                    <div class="history-loading">
+                        <div class="loading-spinner"></div>
+                        <span>Loading sessions...</span>
+                    </div>
+                `;
+
+                const response = await fetch(`/history/sessions?user_id=${getUserId()}&limit=50`, {
+                    headers: { 'X-API-Key': apiKeyInput.value }
+                });
+
+                if (!response.ok) throw new Error('Failed to load sessions');
+
+                historySessions = await response.json();
+                sessionCountSpan.textContent = historySessions.length;
+                renderHistorySessions();
+            } catch (error) {
+                console.error('Failed to load history sessions:', error);
+                historySessionList.innerHTML = '<div class="history-empty">Failed to load sessions</div>';
+            }
+        }
+
+        function renderHistorySessions() {
+            if (historySessions.length === 0) {
+                historySessionList.innerHTML = '<div class="history-empty">No previous sessions</div>';
+                return;
+            }
+
+            historySessionList.innerHTML = historySessions.map(session => {
+                const isActive = sessionId === session.session_id;
+                const title = session.title || 'Untitled Session';
+                const date = new Date(session.created_at).toLocaleDateString();
+                const time = new Date(session.created_at).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+                const msgCount = session.message_count || 0;
+
+                return `
+                    <div class="history-session-item ${isActive ? 'active' : ''}"
+                         data-session-id="${escapeHtml(session.session_id)}"
+                         onclick="switchToSession('${escapeHtml(session.session_id)}')">
+                        <div class="history-session-title" title="${escapeHtml(title)}">${escapeHtml(title)}</div>
+                        <div class="history-session-meta">
+                            <span>${date} ${time}</span>
+                            <span class="message-count">${msgCount} msgs</span>
+                            <button class="delete-session-btn" onclick="event.stopPropagation(); deleteHistorySession('${escapeHtml(session.session_id)}')" title="Delete session">🗑️</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        async function switchToSession(targetSessionId) {
+            if (targetSessionId === sessionId) return;
+
+            try {
+                // Load messages from the selected session
+                const response = await fetch(`/history/sessions/${targetSessionId}/messages`, {
+                    headers: { 'X-API-Key': apiKeyInput.value }
+                });
+
+                if (!response.ok) throw new Error('Failed to load session messages');
+
+                const messages = await response.json();
+
+                // Clear current chat
+                chatMessages.innerHTML = '';
+
+                // Update session ID
+                sessionId = targetSessionId;
+                sessionIdSpan.textContent = targetSessionId.substring(0, 8) + '...';
+
+                // Render messages
+                if (messages.length === 0) {
+                    chatMessages.innerHTML = `
+                        <div class="welcome">
+                            <h2>Session Restored</h2>
+                            <p>This session has no messages yet.</p>
+                        </div>
+                    `;
+                } else {
+                    messages.forEach(msg => {
+                        addMessage(msg.role, msg.content);
+                    });
+                }
+
+                // Update session list to show active state
+                renderHistorySessions();
+                showToast('Session loaded', 'success');
+
+            } catch (error) {
+                console.error('Failed to switch session:', error);
+                showToast(`Failed to load session: ${error.message}`, 'error');
+            }
+        }
+
+        function startNewSession() {
+            // Clear current session
+            sessionId = null;
+            sessionIdSpan.textContent = 'New';
+            clearAttachedFiles();
+            clearToolExecutions();
+            clearExecutionDetails();
+
+            chatMessages.innerHTML = `
+                <div class="welcome">
+                    <h2>Welcome to CURA</h2>
+                    <p>Ask any clinical or medical question to get started.</p>
+                    <p style="font-size: 0.75rem; color: var(--gray-400);">Powered by CURA + LangChain + LangGraph</p>
+                </div>
+            `;
+
+            // Update session list to clear active state
+            renderHistorySessions();
+            showToast('New session started', 'info');
+        }
+
+        async function deleteHistorySession(targetSessionId) {
+            if (!confirm('Are you sure you want to delete this session?')) return;
+
+            try {
+                const response = await fetch(`/history/sessions/${targetSessionId}`, {
+                    method: 'DELETE',
+                    headers: { 'X-API-Key': apiKeyInput.value }
+                });
+
+                if (!response.ok) throw new Error('Failed to delete session');
+
+                // If we deleted the current session, start a new one
+                if (targetSessionId === sessionId) {
+                    startNewSession();
+                }
+
+                // Reload sessions list
+                await loadHistorySessions();
+                showToast('Session deleted', 'success');
+
+            } catch (error) {
+                console.error('Failed to delete session:', error);
+                showToast(`Failed to delete session: ${error.message}`, 'error');
+            }
+        }
+
+        // =========================================================================
+        // Profile Functions
+        // =========================================================================
+
+        const PROFILE_CATEGORIES = {
+            'diagnoses': { label: '🏥 Diagnoses', icon: '🏥' },
+            'risk_assessments': { label: '⚠️ Risk Assessments', icon: '⚠️' },
+            'medications': { label: '💊 Medications', icon: '💊' },
+            'allergies': { label: '🚫 Allergies', icon: '🚫' },
+            'lab_findings': { label: '🔬 Lab Findings', icon: '🔬' },
+            'imaging_findings': { label: '📷 Imaging Findings', icon: '📷' },
+            'procedures': { label: '🔧 Procedures', icon: '🔧' },
+            'notes': { label: '📝 Notes', icon: '📝' }
+        };
+
+        let userProfile = null;
+
+        async function loadUserProfile() {
+            try {
+                const response = await fetch(`/profile?user_id=${getUserId()}`, {
+                    headers: { 'X-API-Key': apiKeyInput.value }
+                });
+
+                if (!response.ok) throw new Error('Failed to load profile');
+
+                userProfile = await response.json();
+                renderUserProfile();
+            } catch (error) {
+                console.error('Failed to load user profile:', error);
+            }
+        }
+
+        function renderUserProfile() {
+            const profileSummary = document.getElementById('profileSummary');
+            const profileCategories = document.getElementById('profileCategories');
+            const profileItemCount = document.getElementById('profileItemCount');
+            const compressBtn = document.getElementById('compressBtn');
+
+            if (!userProfile) {
+                profileSummary.className = 'profile-summary empty';
+                profileSummary.textContent = 'No patient profile data yet';
+                profileCategories.innerHTML = '';
+                profileItemCount.textContent = '0';
+                compressBtn.disabled = !sessionId;
+                return;
+            }
+
+            // Count total items
+            const profileData = userProfile.profile_data || {};
+            let totalItems = 0;
+            Object.values(profileData).forEach(items => {
+                if (Array.isArray(items)) totalItems += items.length;
+            });
+
+            profileItemCount.textContent = totalItems;
+
+            // Update summary
+            if (userProfile.summary && userProfile.summary.trim()) {
+                profileSummary.className = 'profile-summary';
+                profileSummary.textContent = userProfile.summary;
+            } else {
+                profileSummary.className = 'profile-summary empty';
+                profileSummary.textContent = 'No patient profile data yet';
+            }
+
+            // Render categories
+            profileCategories.innerHTML = Object.entries(PROFILE_CATEGORIES).map(([key, config]) => {
+                const items = profileData[key] || [];
+                const hasItems = items.length > 0;
+
+                return `
+                    <div class="profile-category ${hasItems ? '' : 'collapsed'}" data-category="${key}">
+                        <div class="profile-category-header" onclick="toggleProfileCategory(this)">
+                            <span>${config.label}</span>
+                            <span class="category-count ${hasItems ? 'has-items' : ''}">${items.length}</span>
+                        </div>
+                        <div class="profile-category-items">
+                            ${items.length > 0
+                                ? items.map((item, idx) => `
+                                    <div class="profile-item" data-category="${key}" data-index="${idx}">
+                                        <span class="profile-item-text">${escapeHtml(item)}</span>
+                                        <div class="profile-item-actions">
+                                            <button class="profile-item-btn edit-btn" onclick="editProfileItem('${key}', ${idx}, this)" title="Edit">✏️</button>
+                                            <button class="profile-item-btn delete-btn" onclick="deleteProfileItem('${key}', ${idx})" title="Delete">🗑️</button>
+                                        </div>
+                                    </div>
+                                `).join('')
+                                : '<div style="font-size: 0.65rem; color: var(--gray-400); padding: 0.25rem 0;">No data</div>'
+                            }
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            // Enable compress button if we have a session
+            compressBtn.disabled = !sessionId;
+        }
+
+        function toggleProfileCategory(header) {
+            const category = header.closest('.profile-category');
+            category.classList.toggle('expanded');
+        }
+
+        async function compressCurrentSession() {
+            if (!sessionId) {
+                showToast('No active session to extract from', 'warning');
+                return;
+            }
+
+            const compressBtn = document.getElementById('compressBtn');
+            const originalText = compressBtn.innerHTML;
+            compressBtn.innerHTML = '<div class="loading-spinner" style="width:12px;height:12px;"></div> Extracting...';
+            compressBtn.disabled = true;
+
+            try {
+                const response = await fetch(`/profile/compress/${sessionId}?user_id=${getUserId()}`, {
+                    method: 'POST',
+                    headers: { 'X-API-Key': apiKeyInput.value }
+                });
+
+                if (!response.ok) throw new Error('Failed to compress session');
+
+                const result = await response.json();
+
+                if (result.success) {
+                    showToast(`Extracted ${result.added_count} clinical items`, 'success');
+                    await loadUserProfile();
+                } else {
+                    showToast(result.reason || 'No clinical info found', 'info');
+                }
+            } catch (error) {
+                console.error('Failed to compress session:', error);
+                showToast(`Extraction failed: ${error.message}`, 'error');
+            } finally {
+                compressBtn.innerHTML = originalText;
+                compressBtn.disabled = !sessionId;
+            }
+        }
+
+        async function clearUserProfile() {
+            if (!confirm('Are you sure you want to clear all patient profile data?')) return;
+
+            try {
+                const response = await fetch(`/profile?user_id=${getUserId()}`, {
+                    method: 'DELETE',
+                    headers: { 'X-API-Key': apiKeyInput.value }
+                });
+
+                if (!response.ok) throw new Error('Failed to clear profile');
+
+                showToast('Profile cleared', 'success');
+                await loadUserProfile();
+            } catch (error) {
+                console.error('Failed to clear profile:', error);
+                showToast(`Failed to clear profile: ${error.message}`, 'error');
+            }
+        }
+
+        async function deleteProfileItem(category, itemIndex) {
+            if (!confirm('Are you sure you want to delete this item?')) return;
+
+            try {
+                const response = await fetch(`/profile/item?user_id=${getUserId()}`, {
+                    method: 'DELETE',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-API-Key': apiKeyInput.value
+                    },
+                    body: JSON.stringify({
+                        category: category,
+                        item_index: itemIndex
+                    })
+                });
+
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.detail || 'Failed to delete item');
+                }
+
+                showToast('Item deleted', 'success');
+                await loadUserProfile();
+            } catch (error) {
+                console.error('Failed to delete profile item:', error);
+                showToast(`Failed to delete item: ${error.message}`, 'error');
+            }
+        }
+
+        function editProfileItem(category, itemIndex, button) {
+            const profileItem = button.closest('.profile-item');
+            const textSpan = profileItem.querySelector('.profile-item-text');
+            const currentValue = textSpan.textContent;
+
+            // Create edit UI
+            const editContainer = document.createElement('div');
+            editContainer.className = 'profile-item-edit';
+            editContainer.innerHTML = `
+                <input type="text" value="${escapeHtml(currentValue)}" />
+                <button class="save-btn" onclick="saveProfileItem('${category}', ${itemIndex}, this)">Save</button>
+                <button class="cancel-btn" onclick="cancelEditProfileItem(this)">Cancel</button>
+            `;
+
+            // Store original content for cancel
+            profileItem.dataset.originalContent = currentValue;
+
+            // Hide text and actions, show edit UI
+            textSpan.style.display = 'none';
+            profileItem.querySelector('.profile-item-actions').style.display = 'none';
+            profileItem.appendChild(editContainer);
+
+            // Focus the input
+            const input = editContainer.querySelector('input');
+            input.focus();
+            input.select();
+
+            // Handle Enter key
+            input.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    saveProfileItem(category, itemIndex, editContainer.querySelector('.save-btn'));
+                } else if (e.key === 'Escape') {
+                    cancelEditProfileItem(editContainer.querySelector('.cancel-btn'));
+                }
+            });
+        }
+
+        async function saveProfileItem(category, itemIndex, button) {
+            const editContainer = button.closest('.profile-item-edit');
+            const profileItem = editContainer.closest('.profile-item');
+            const input = editContainer.querySelector('input');
+            const newValue = input.value.trim();
+
+            if (!newValue) {
+                showToast('Item cannot be empty', 'warning');
+                return;
+            }
+
+            const originalValue = profileItem.dataset.originalContent;
+            if (newValue === originalValue) {
+                cancelEditProfileItem(button);
+                return;
+            }
+
+            try {
+                const response = await fetch(`/profile/item?user_id=${getUserId()}`, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-API-Key': apiKeyInput.value
+                    },
+                    body: JSON.stringify({
+                        category: category,
+                        item_index: itemIndex,
+                        new_value: newValue
+                    })
+                });
+
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.detail || 'Failed to update item');
+                }
+
+                showToast('Item updated', 'success');
+                await loadUserProfile();
+            } catch (error) {
+                console.error('Failed to update profile item:', error);
+                showToast(`Failed to update item: ${error.message}`, 'error');
+            }
+        }
+
+        function cancelEditProfileItem(button) {
+            const editContainer = button.closest('.profile-item-edit');
+            const profileItem = editContainer.closest('.profile-item');
+
+            // Restore original UI
+            const textSpan = profileItem.querySelector('.profile-item-text');
+            textSpan.style.display = '';
+            profileItem.querySelector('.profile-item-actions').style.display = '';
+            editContainer.remove();
+            delete profileItem.dataset.originalContent;
+        }
+
+        // Periodic health check
+        setInterval(checkHealth, 30000);
+
+        // Handle window resize
+        window.addEventListener('resize', () => {
+            if (viewerState.fileId) {
+                updateViewer();
+            }
+        });
+
+        // ==================== Voice Input (Speech-to-Text) ====================
+        let recognition = null;
+        let isRecording = false;
+
+        // Initialize speech recognition
+        function initSpeechRecognition() {
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!SpeechRecognition) {
+                console.warn('Speech Recognition not supported in this browser');
+                return null;
+            }
+
+            const recog = new SpeechRecognition();
+            recog.continuous = true;
+            recog.interimResults = true;
+            recog.lang = 'zh-CN'; // Default to Chinese, can be changed
+
+            recog.onresult = (event) => {
+                let finalTranscript = '';
+                let interimTranscript = '';
+
+                for (let i = event.resultIndex; i < event.results.length; i++) {
+                    const transcript = event.results[i][0].transcript;
+                    if (event.results[i].isFinal) {
+                        finalTranscript += transcript;
+                    } else {
+                        interimTranscript += transcript;
+                    }
+                }
+
+                // Update input field
+                if (finalTranscript) {
+                    chatInput.value += finalTranscript;
+                    chatInput.style.height = 'auto';
+                    chatInput.style.height = chatInput.scrollHeight + 'px';
+                }
+            };
+
+            recog.onerror = (event) => {
+                console.error('Speech recognition error:', event.error);
+                stopRecording();
+                if (event.error === 'not-allowed') {
+                    alert('Microphone access denied. Please allow microphone access to use voice input.');
+                }
+            };
+
+            recog.onend = () => {
+                if (isRecording) {
+                    // Restart if still recording (browser may stop automatically)
+                    try {
+                        recog.start();
+                    } catch (e) {
+                        stopRecording();
+                    }
+                }
+            };
+
+            return recog;
+        }
+
+        function toggleVoiceInput() {
+            if (isRecording) {
+                stopRecording();
+            } else {
+                startRecording();
+            }
+        }
+
+        function startRecording() {
+            if (!recognition) {
+                recognition = initSpeechRecognition();
+            }
+
+            if (!recognition) {
+                alert('Speech recognition is not supported in your browser. Please use Chrome, Edge, or Safari.');
+                return;
+            }
+
+            try {
+                recognition.start();
+                isRecording = true;
+                document.getElementById('voiceBtn').classList.add('recording');
+                document.getElementById('voiceIcon').textContent = '⏹️';
+                chatInput.placeholder = 'Listening... (click ⏹️ to stop)';
+            } catch (e) {
+                console.error('Failed to start recording:', e);
+            }
+        }
+
+        function stopRecording() {
+            if (recognition) {
+                try {
+                    recognition.stop();
+                } catch (e) {
+                    // Ignore
+                }
+            }
+            isRecording = false;
+            document.getElementById('voiceBtn').classList.remove('recording');
+            document.getElementById('voiceIcon').textContent = '🎤';
+            chatInput.placeholder = 'Ask a clinical question... (click 🎤 for voice input)';
+        }
+
+        // ==================== Text-to-Speech (TTS) ====================
+        let currentUtterance = null;
+        let currentTtsButton = null;
+
+        function speakText(button) {
+            // Get the message content
+            const messageEl = button.closest('.message');
+            const rawContent = messageEl.dataset.rawContent || messageEl.querySelector('.message-content').textContent;
+
+            // Clean the text for TTS
+            let text = rawContent
+                .replace(/```[\s\S]*?```/g, '') // Remove code blocks
+                .replace(/`[^`]+`/g, '')        // Remove inline code
+                .replace(/\*\*([^*]+)\*\*/g, '$1') // Remove bold
+                .replace(/\*([^*]+)\*/g, '$1')    // Remove italic
+                .replace(/#{1,6}\s/g, '')         // Remove markdown headers
+                .replace(/\n+/g, '. ')            // Replace newlines with periods
+                .replace(/\s+/g, ' ')             // Normalize whitespace
+                .trim();
+
+            if (!text) {
+                alert('No text to speak');
+                return;
+            }
+
+            // Check if already speaking this message
+            if (currentUtterance && currentTtsButton === button) {
+                speechSynthesis.cancel();
+                button.classList.remove('speaking');
+                button.textContent = '🔊';
+                currentUtterance = null;
+                currentTtsButton = null;
+                return;
+            }
+
+            // Cancel any ongoing speech
+            if (speechSynthesis.speaking) {
+                speechSynthesis.cancel();
+                if (currentTtsButton) {
+                    currentTtsButton.classList.remove('speaking');
+                    currentTtsButton.textContent = '🔊';
+                }
+            }
+
+            // Create utterance
+            currentUtterance = new SpeechSynthesisUtterance(text);
+            currentTtsButton = button;
+
+            // Try to use Chinese voice if available
+            const voices = speechSynthesis.getVoices();
+            const chineseVoice = voices.find(v => v.lang.startsWith('zh'));
+            if (chineseVoice) {
+                currentUtterance.voice = chineseVoice;
+            }
+
+            currentUtterance.rate = 1.0;
+            currentUtterance.pitch = 1.0;
+
+            currentUtterance.onstart = () => {
+                button.classList.add('speaking');
+                button.textContent = '⏹️';
+            };
+
+            currentUtterance.onend = () => {
+                button.classList.remove('speaking');
+                button.textContent = '🔊';
+                currentUtterance = null;
+                currentTtsButton = null;
+            };
+
+            currentUtterance.onerror = (e) => {
+                console.error('TTS error:', e);
+                button.classList.remove('speaking');
+                button.textContent = '🔊';
+                currentUtterance = null;
+                currentTtsButton = null;
+            };
+
+            speechSynthesis.speak(currentUtterance);
+        }
+
+        // Load voices (needed for some browsers)
+        if (typeof speechSynthesis !== 'undefined') {
+            speechSynthesis.onvoiceschanged = () => {
+                speechSynthesis.getVoices();
+            };
+        }
+    </script>
+</body>
+</html>
